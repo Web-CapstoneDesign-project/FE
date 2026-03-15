@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import * as wrongProblems from '../../services/wrongProblems'
+import { readStudyHistory } from '../../services/studyHistory'
 import '../../styles/mypage.css'
 
 const achievementsSample = [
@@ -24,9 +25,7 @@ export default function Achievement() {
         // 로컬 데이터에서 성취도 조건 평가
         const evaluateAchievements = () => {
             try {
-                // studyHistory에서 학습 통계 계산
-                const historyRaw = localStorage.getItem('studyHistory')
-                const history = historyRaw ? JSON.parse(historyRaw) : []
+                const history = readStudyHistory()
 
                 // 총 문제수, 정답수
                 let totalSolved = 0

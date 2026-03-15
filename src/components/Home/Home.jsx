@@ -2,11 +2,15 @@
 // - 책임: 인사말, 간단 통계, 주요 액션 카드(빠른 시작/추천/이어서 학습), 최근 활동
 // - 인증: localAuth.getUser()로 로컬스토리지에서 사용자 이름 조회하여 인사말에 표시
 // - 추후 연동: 통계/최근활동은 백엔드 API 연동 예정
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import * as localAuth from '../../services/localAuth';
+import { readStudyHistory, SUBJECT_LABELS } from '../../services/studyHistory';
+import cslogo from '../../assets/cslogo.svg';
 import '../../styles/home.css';
+
+
 
 export default function Home() {
   const navigate = useNavigate();
@@ -39,73 +43,9 @@ export default function Home() {
   // 실제 최근 활동 데이터
   const [recentActivities, setRecentActivities] = useState([]);
 
-  useEffect(() => {
-    // localAuth 서비스로 로그인한 사용자 정보 가져오기
-    const fetchUser = async () => {
-      try {
-        const result = await localAuth.getUser()
-        console.log('로컬 auth에서 불러온 사용자:', result)
-        if (result.success && result.user?.name) {
-          console.log('name 필드:', result.user.name)
-          setUserName(result.user.name)
-        } else {
-          console.log('로그인한 사용자 없음')
-          setUserName('사용자')
-        }
-      } catch (e) {
-        console.error('사용자 불러오기 실패:', e)
-        // 에러 시 기본값 유지
-        setUserName('사용자')
-      }
-    }
-    fetchUser()
-    
-    // 데이터 로드 함수
-    const loadData = () => {
-      calculateStats()
-      loadRecentActivities()
-    }
-
-    
-    
-    // 초기 로드
-    loadData()
-    
-    // 페이지가 포커스될 때마다 데이터 새로고침
-    const handleFocus = () => {
-      console.log('페이지 포커스 중, 데이터 새로고침')
-      loadData()
-    }
-    
-    window.addEventListener('focus', handleFocus)
-    
-    // 주기적으로 데이터 새로고침 (5초마다)
-    const interval = setInterval(loadData, 5000)
-    
-    return () => {
-      window.removeEventListener('focus', handleFocus)
-      clearInterval(interval)
-    }
-  }, [])
-  
-  // localStorage에서 학습 기록을 분석하여 통계 계산
-  const calculateStats = () => {
+  const calculateStats = useCallback(() => {
     try {
-      // 학습 기록 키: studyHistory, wrongProblems 등
-      const studyHistoryKey = 'studyHistory';
-      let studyHistory = [];
-      
-      try {
-        const raw = localStorage.getItem(studyHistoryKey);
-        if (raw) {
-          studyHistory = JSON.parse(raw);
-          console.log('공부 기록 불러오기기:', studyHistory);
-        } else {
-          console.log('기록이 없습니다');
-        }
-      } catch (e) {
-        console.error('기록 불러오기 실패:', e);
-      }
+      const studyHistory = readStudyHistory();
       
       // 오늘 날짜를 YYYY-MM-DD 형식으로
       const now = new Date();
@@ -114,27 +54,15 @@ export default function Home() {
       const day = String(now.getDate()).padStart(2, '0');
       const today = `${year}-${month}-${day}`;
       
-      console.log('📅 Today date:', today);
-      
       // 오늘 푼 문제 수 계산
       let todayProblems = 0;
       let totalCorrect = 0;
       let totalProblems = 0;
       
-      studyHistory.forEach((record, index) => {
-        const recordDate = record.date?.split(' ')[0]; // 날짜 부분만 추출
-        console.log(`Record ${index}:`, {
-          date: recordDate,
-          subject: record.subjectLabel,
-          total: record.total,
-          correct: record.correctCount,
-          isToday: recordDate === today
-        });
+      studyHistory.forEach((record) => {
+        const recordDate = record.date?.split(' ')[0];
         
-        if (recordDate === today) {
-          todayProblems += record.total || 0;
-          console.log(`오늘 푼 문제 증가 : ${todayProblems}`);
-        }
+        if (recordDate === today) todayProblems += record.total || 0;
         
         // 전체 정답률 계산
         totalProblems += record.total || 0;
@@ -146,14 +74,6 @@ export default function Home() {
       // 연속 학습 일수 계산
       const studyStreak = calculateStudyStreak(studyHistory);
       
-      console.log('계산된 스탯:', { 
-        todayProblems, 
-        correctRate, 
-        studyStreak,
-        totalProblems,
-        totalCorrect
-      });
-      
       setStatsData({
         todayProblems,
         correctRate,
@@ -162,7 +82,7 @@ export default function Home() {
     } catch (e) {
       console.error('계산된 정보 불러오기 실패:', e);
     }
-  }
+  }, [])
   
   // 연속 학습 일수 계산
   const calculateStudyStreak = (history) => {
@@ -197,49 +117,70 @@ export default function Home() {
   }
   
   // 최근 활동 가져오기
-  const loadRecentActivities = () => {
+  const loadRecentActivities = useCallback(() => {
     try {
-      const studyHistoryKey = 'studyHistory';
-      let studyHistory = [];
-      
-      try {
-        const raw = localStorage.getItem(studyHistoryKey);
-        if (raw) {
-          studyHistory = JSON.parse(raw);
-          console.log('최근 활동 불러오기:', studyHistory);
-        }
-      } catch (e) {
-        console.error('최근 활동 불러오기 실패패:', e);
-      }
+      const studyHistory = readStudyHistory();
       
       // 최근 5개 활동만 표시
       const recent = studyHistory
         .slice(0, 5)
         .map((record, index) => {
-          const subjectLabels = {
-            os: '운영체제',
-            ds: '자료구조',
-            web: '웹프레임워크'
-          };
-          
           const colors = ['green', 'blue', 'purple', 'orange', 'pink'];
           
           return {
             id: index,
-            subject: subjectLabels[record.subject] || record.subjectLabel || record.subject,
+            subject: SUBJECT_LABELS[record.subject] || record.subjectLabel || record.subject,
             difficulty: record.difficulty || '중급',
             problemCount: record.total || 0,
             timestamp: formatTimestamp(record.date),
             color: colors[index % colors.length]
           };
         });
-      
-      console.log('최근 활동 포맷:', recent);
+
       setRecentActivities(recent);
     } catch (e) {
       console.error('최근 활동 불러오기 실패패:', e);
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const result = await localAuth.getUser()
+        if (result.success && result.user?.name) {
+          setUserName(result.user.name)
+          setIsLoggedIn(true)
+        } else {
+          setUserName('사용자')
+          setIsLoggedIn(false)
+        }
+      } catch (e) {
+        console.error('사용자 불러오기 실패:', e)
+        setUserName('사용자')
+        setIsLoggedIn(false)
+      }
+    }
+
+    const loadData = () => {
+      calculateStats()
+      loadRecentActivities()
+    }
+
+    fetchUser()
+    loadData()
+
+    const handleFocus = () => {
+      loadData()
+    }
+
+    window.addEventListener('focus', handleFocus)
+    const interval = setInterval(loadData, 5000)
+
+    return () => {
+      window.removeEventListener('focus', handleFocus)
+      clearInterval(interval)
+    }
+  }, [calculateStats, loadRecentActivities])
   
   // 타임스탬프 포맷팅
   const formatTimestamp = (dateStr) => {
@@ -256,7 +197,7 @@ export default function Home() {
       if (diff < 604800) return `${Math.floor(diff / 86400)}일 전`;
       
       return date.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
-    } catch (e) {
+    } catch {
       return '최근';
     }
   }
@@ -283,18 +224,15 @@ export default function Home() {
   // 마이페이지 이동
   const handleMyPage = () => {
     navigate('/mypage');
-    //console.log('마이페이지로 이동 (구현 예정)');
   };
 
   // 로그인/로그아웃 처리
-  const handleAuthToggle = () => {
+  const handleAuthToggle = async () => {
     if (isLoggedIn) {
-      // 로그아웃 처리 - localStorage에서 현재 사용자 정보 제거
-      localStorage.removeItem('currentUser');
+      await localAuth.logout();
       setIsLoggedIn(false);
       setUserName('사용자');
       navigate('/auth/login');
-      console.log('로그아웃 완료');
     } else {
       // 로그인 페이지로 이동
       navigate('/auth/login');
@@ -303,9 +241,6 @@ export default function Home() {
 
   // 최근 활동 항목 클릭
   const handleActivityClick = (activityId) => {
-    // TODO: 해당 학습 결과 상세 페이지로 이동
-    // navigate(`/study/result/${activityId}`);
-    console.log(`활동 ${activityId} 상세 페이지로 이동 (구현 예정)`);
   };
 
   return (
@@ -316,7 +251,9 @@ export default function Home() {
       <header className="home-header">
         <div className="header-content">
           <div className="brand">
-            <div className="brand-icon">📘</div>
+            <div className="brand-icon">
+              <img className="cslogo" src={cslogo} alt="CSTime 로고" />
+            </div>
             <h1 className="brand-title">CSTime</h1>
           </div>
           <div className="header-actions">
@@ -434,10 +371,10 @@ export default function Home() {
                 style={{ cursor: 'pointer' }}
               >
                 <div className={`activity-dot ${activity.color}`}></div>
-                <div className="activity-content">
+                <div className="activity-content" span style={{ paddingLeft: '18px' }}>
                   {/* TODO: 클릭 시 navigate(`/study/result/${activity.id}`) 로 이동 */}
                   <p className="activity-title">
-                    {activity.subject} {activity.difficulty} 문제 {activity.problemCount}개 완료
+                       {activity.subject} | {activity.difficulty} 문제 | {activity.problemCount}개 완료
                   </p>
                   <p className="activity-time">{activity.timestamp}</p>
                 </div>

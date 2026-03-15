@@ -3,15 +3,19 @@
 
 import React, { useEffect, useState } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
-import { useNavigate } from "react-router-dom";
+import {
+  getMyProfile,
+  getMySettings,
+  updateMyProfile,
+  updateMySettings,
+} from '../../services/userProfile';
 import "../../styles/mypage.css";
 
-// auth.js에서 쓰는 로컬스토리지 키와 동일하게 사용
-const USERS_KEY = "studyapp_users";
 const CURRENT_USER_KEY = "studyapp_current_user";
 const CONTINUED_USER_KEY = "continueStudy";
 const WRONG_PROBLEMS_KEY = "wrongProblems";
 const STUDY_HISTORY_KEY = "studyHistory";
+const BE_STUDY_HISTORY_KEY = "be_study_history";
 
 
 // 로컬스토리지에서 JSON 안전하게 파싱
@@ -25,9 +29,13 @@ function safeParse(key, fallback) {
   }
 }
 
+function saveCurrentUser(user) {
+  localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+  localStorage.setItem('currentUser', JSON.stringify(user));
+}
+
 const Settings = () => {
   const { theme, toggleTheme } = useTheme();
-  const navigate = useNavigate();
 
   // 현재 로그인 유저 정보
   const [user, setUser] = useState({ id: null, name: "", email: "" });
@@ -35,40 +43,55 @@ const Settings = () => {
   // 알림 / 자동 저장 설정
   const [prefs, setPrefs] = useState({ notify: true, autosave: true });
 
-  // 첫 렌더 시 현재 유저 / 설정 로딩
+  const [loading, setLoading] = useState(false);
+
   useEffect(() => {
-    // 1) 현재 로그인 유저 우선
-    const cur = safeParse(CURRENT_USER_KEY, null);
+    let mounted = true;
 
-    if (cur && cur.name) {
-      setUser({
-        id: cur.id ?? null,
-        name: cur.name || "",
-        email: cur.email || "",
-      });
-    } else {
-      // 2) 없으면 전체 유저 목록에서 첫 번째 유저 사용 (fallback)
-      const users = safeParse(USERS_KEY, []);
-      if (users.length > 0) {
-        const u = users[0];
+    const load = async () => {
+      setLoading(true);
+      try {
+        const profile = await getMyProfile();
+        const settings = await getMySettings();
+
+        if (!mounted) return;
+
         setUser({
-          id: u.id ?? null,
-          name: u.name || "",
-          email: u.email || "",
+          id: profile.id ?? null,
+          name: profile.name || "",
+          email: profile.email || "",
         });
+        saveCurrentUser(profile);
+
+        setPrefs({
+          notify: !!settings.notificationEnabled,
+          autosave: !!settings.autoSaveEnabled,
+        });
+      } catch {
+            const cur = safeParse(CURRENT_USER_KEY, null); // Unused variable warning fixed
+        if (mounted && cur) {
+          setUser({
+            id: cur.id ?? null,
+            name: cur.name || "",
+            email: cur.email || "",
+          });
+        }
+
+        const s = safeParse("appSettings", null);
+        if (mounted && s) {
+          setPrefs({ notify: !!s.notify, autosave: !!s.autosave });
+        }
+      } finally {
+        if (mounted) setLoading(false);
       }
-    }
+    };
 
-    // 앱 설정 로딩
-    const s = safeParse("appSettings", null);
-    if (s) setPrefs({ notify: !!s.notify, autosave: !!s.autosave });
+    load();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
-
-  // 로그아웃: 현재 로그인 유저만 삭제
-  const handleLogout = () => {
-    localStorage.removeItem(CURRENT_USER_KEY);
-    navigate("/");
-  };
 
   // 프로필 수정 모달 상태
   const [showModal, setShowModal] = useState(false);
@@ -92,7 +115,7 @@ const Settings = () => {
   const validateEmail = (e) => /.+@.+\..+/.test(e);
 
   // 프로필 수정 저장
-  const submitProfile = () => {
+  const submitProfile = async () => {
     // 1) 검증
     if (!form.name) return alert("이름을 입력하세요");
     if (!validateEmail(form.email)) return alert("올바른 이메일을 입력하세요");
@@ -101,60 +124,32 @@ const Settings = () => {
     if (form.password && form.password !== form.passwordConfirm)
       return alert("비밀번호와 확인이 일치하지 않습니다");
 
-    // 2) 화면 상태 갱신
-    const updated = { ...user, name: form.name, email: form.email };
-    setUser(updated);
-
     try {
-      // === studyapp_current_user 갱신 (비밀번호는 저장하지 않음) ===
-      const cur = safeParse(CURRENT_USER_KEY, null);
-      if (cur) {
-        const newCur = {
-          ...cur,
-          name: form.name, // 닉네임
-          email: form.email, // 이메일
-        };
-        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(newCur));
+      const updatedProfile = await updateMyProfile({ name: form.name });
+      setUser({
+        id: updatedProfile.id ?? user.id,
+        name: updatedProfile.name ?? form.name,
+        email: updatedProfile.email ?? user.email,
+      });
+      saveCurrentUser(updatedProfile);
+
+      if (form.email !== user.email) {
+        alert('현재 서버에서는 이메일 변경을 지원하지 않아 이름만 저장되었습니다.');
       }
 
-      // === studyapp_users 배열 갱신 ===
-      const users = safeParse(USERS_KEY, []);
-      let idx = -1;
-
-      // id로 먼저 찾기
-      if (user.id != null) {
-        idx = users.findIndex((u) => u.id === user.id);
-      }
-
-      // id가 없으면 이전 이메일 기준으로 찾기
-      if (idx < 0) {
-        idx = users.findIndex((u) => u.email === user.email);
-      }
-
-      if (idx >= 0) {
-        const base = users[idx];
-        const updatedUserInArray = {
-          ...base,
-          name: form.name, // 닉네임
-          email: form.email, // 이메일
-        };
-
-        // 비밀번호를 입력한 경우에만 덮어쓰기 (login에서 사용하는 값)
-        if (form.password) {
-          updatedUserInArray.password = form.password;
-        }
-
-        users[idx] = updatedUserInArray;
-        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      if (form.password) {
+        alert('현재 서버에서는 비밀번호 변경 API가 없어 반영되지 않았습니다.');
       }
     } catch (e) {
       console.error("프로필 저장 오류:", e);
+      alert("프로필 저장 중 오류가 발생했습니다.");
+      return;
     }
 
     // 다른 컴포넌트에 변경 알림
     try {
       window.dispatchEvent(new CustomEvent("user-updated"));
-    } catch (e) {
+    } catch {
       // ignore
     }
 
@@ -166,15 +161,32 @@ const Settings = () => {
     const next = { ...prefs, [key]: !prefs[key] };
     setPrefs(next);
     localStorage.setItem("appSettings", JSON.stringify(next));
+
+    updateMySettings({
+      notificationEnabled: !!next.notify,
+      autoSaveEnabled: !!next.autosave,
+      darkModeEnabled: theme === 'dark',
+    }).catch((e) => {
+      console.error('설정 저장 실패:', e);
+    });
   };
 
   const handleToggleDark = () => {
     toggleTheme();
+
+    updateMySettings({
+      notificationEnabled: !!prefs.notify,
+      autoSaveEnabled: !!prefs.autosave,
+      darkModeEnabled: theme !== 'dark',
+    }).catch((e) => {
+      console.error('다크모드 설정 저장 실패:', e);
+    });
   };
 
   return (
     <div className="settings-root">
       <h3>설정</h3>
+      {loading && <p>설정 정보를 불러오는 중...</p>}
 
       {/* 프로필 카드 */}
       <section className="settings-section profile-section">
@@ -360,6 +372,7 @@ const Settings = () => {
                 localStorage.removeItem(CONTINUED_USER_KEY);
                 localStorage.removeItem(WRONG_PROBLEMS_KEY);
                 localStorage.removeItem(STUDY_HISTORY_KEY);
+                localStorage.removeItem(BE_STUDY_HISTORY_KEY);
                 alert("삭제됨");
               }
             }}

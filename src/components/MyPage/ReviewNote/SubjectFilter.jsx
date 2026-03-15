@@ -3,7 +3,7 @@ import React from "react";
 const SUBJECT_MAP = {
     os: "운영체제",
     ds: "자료구조",
-    web: "웹프레임워크",
+    db: "데이터베이스",
 };
 
 const SubjectFilter = ({ selectedSubject, setSelectedSubject, totalCount }) => {

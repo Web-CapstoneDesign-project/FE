@@ -87,7 +87,7 @@ export default function WelcomePage() {
               📘 CSTime
             </h1>
             <p className="hero-sub">
-              운영체제 · 자료구조 · 웹프레임워크를 중심으로<br />
+              운영체제 · 자료구조 · 데이터베이스를 중심으로<br />
               당신의 속도에 맞춘 학습 경험을 제공합니다.
             </p>
 
@@ -139,8 +139,8 @@ export default function WelcomePage() {
                     </div>
                     <div className="showcase-item">
                       <div className="item-number">03</div>
-                      <h3>웹 프레임워크</h3>
-                      <p>React, Vue, Spring 등 현업 필수 프레임워크 개념 마스터</p>
+                      <h3>데이터베이스</h3>
+                      <p>SQL, NoSQL, 트랜잭션 등 데이터베이스 핵심 개념을 실전 문제로 마스터</p>
                     </div>
                   </div>
 

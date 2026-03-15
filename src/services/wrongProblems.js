@@ -27,7 +27,7 @@ function write(list) {
 
 /**
  * 모든 잘못된 항목 가져오기.
- * 형태: { subject: 'os'|'ds'|'web', id: number, difficulty: string, ts?: number }
+ * 형태: { subject: 'os'|'ds'|'db', id: number, difficulty: string, ts?: number }
  */
 export function getAll() {
   return readRaw();
@@ -68,10 +68,18 @@ export function exists(subject, id) {
 export function add(entry) {
   if (!entry || !entry.subject || typeof entry.id === 'undefined' || !entry.difficulty) return false;
   const list = readRaw();
-  const found = list.find((e) => e.subject === entry.subject && e.id === entry.id);
-  if (found) return false;
+  const foundIndex = list.findIndex((e) => e.subject === entry.subject && e.id === entry.id);
   const newEntry = { ...entry, ts: entry.ts || Date.now() };
-  list.push(newEntry);
+
+  if (foundIndex >= 0) {
+    list[foundIndex] = {
+      ...list[foundIndex],
+      ...newEntry,
+    };
+  } else {
+    list.push(newEntry);
+  }
+
   return write(list);
 }
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { readStudyHistory } from '../../../services/studyHistory';
 
 const LearningTrendChart = () => {
     const [weeklyLearningData, setWeeklyLearningData] = useState([
@@ -19,8 +20,7 @@ const LearningTrendChart = () => {
 
     useEffect(() => {
         try {
-            const raw = localStorage.getItem('studyHistory');
-            const history = raw ? JSON.parse(raw) : [];
+            const history = readStudyHistory();
 
             //지난 7일간의 날짜 계산
             const today = new Date();

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as localAuth from '../../services/localAuth';
+import { readStudyHistory } from '../../services/studyHistory';
 
 const getRatingClass = (rating) => {
     switch (rating) {
@@ -30,11 +31,9 @@ const SummaryContent = () => {
             }
         };
 
-        // studyHistory에서 통계 계산
         const loadStats = () => {
             try {
-                const raw = localStorage.getItem('studyHistory');
-                const history = raw ? JSON.parse(raw) : [];
+                const history = readStudyHistory();
 
                 // 총 푼 문제 수, 총 정답수, 평균 시간
                 let solved = 0;

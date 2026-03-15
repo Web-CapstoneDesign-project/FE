@@ -19,17 +19,7 @@ export default function ResultsPage() {
   };
 
   const handleRetry = () => {
-    const payload = {
-      subject: results.subject,
-      difficulty: results.difficulty,
-      mode: results.mode || 'quiz'
-    };
-
-
-    if (results.timeLimitMin) payload.timeLimitMin = results.timeLimitMin;
-    if (results.studyTimeMin) payload.studyTimeMin = results.studyTimeMin;
-
-    navigate('/problem', { state: payload });
+    navigate('/select-course');
   };
 
   const handleHome = () => {

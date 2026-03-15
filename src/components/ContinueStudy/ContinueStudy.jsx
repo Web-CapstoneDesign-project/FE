@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { getResumeSession, toUiDifficulty, toUiStudyMode, toUiSubjectCode } from '../../services/learningSession';
 import '../../styles/problem.css';
 
 // localStorage 키
@@ -17,16 +18,117 @@ function getContinueList() {
   }
 }
 
+function isCompletedItem(item) {
+  if (!item) return false;
+
+  const percent = Number(item.progressPercent || 0);
+  const total = Number(item.total || 0);
+  const current = Number(item.current || 0);
+
+  if (percent >= 100) return true;
+  if (total > 0 && current + 1 >= total) return true;
+  return false;
+}
+
+function getActiveContinueList() {
+  const list = getContinueList();
+  const active = list.filter((item) => !isCompletedItem(item));
+
+  if (active.length !== list.length) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(active));
+    } catch {
+      // ignore
+    }
+  }
+
+  return active;
+}
+
+const SUBJECT_LABEL = {
+  os: '운영체제',
+  ds: '자료구조',
+  db: '데이터베이스',
+};
+
+function mapResumeToItem(resumeData) {
+  const subject = toUiSubjectCode(resumeData.subjectCode);
+  const difficulty = toUiDifficulty(resumeData.difficulty);
+  const mode = toUiStudyMode(resumeData.studyMode);
+
+  const total = Number(resumeData.totalProblemCount || 0);
+  const currentOrder = Math.max(1, Number(resumeData.currentProblemOrder || 1));
+  const current = Math.max(0, currentOrder - 1);
+  const progressPercent = total > 0 ? (currentOrder / total) * 100 : 0;
+
+  return {
+    source: 'api',
+    sessionId: resumeData.sessionId,
+    subject,
+    subjectLabel: SUBJECT_LABEL[subject] || subject,
+    difficulty,
+    mode,
+    current,
+    total,
+    progressPercent,
+    correctRate: 0,
+    remainingTimeMin:
+      typeof resumeData.remainingSeconds === 'number'
+        ? Math.max(0, Math.ceil(resumeData.remainingSeconds / 60))
+        : null,
+    studyTimeMin: resumeData.durationMinutes,
+    session: resumeData,
+  };
+}
+
 export default function ContinueStudy() {
   const navigate = useNavigate();
   const { theme } = useTheme();
   const [list, setList] = useState([]);
 
   useEffect(() => {
-    setList(getContinueList());
+    let mounted = true;
+
+    const load = async () => {
+      try {
+        const resume = await getResumeSession();
+        if (!mounted) return;
+
+        if (resume?.sessionId) {
+          const mapped = mapResumeToItem(resume);
+          if (!isCompletedItem(mapped)) {
+            setList([mapped]);
+            return;
+          }
+
+          setList(getActiveContinueList());
+          return;
+        }
+      } catch {
+        // fallback to local data
+      }
+
+      if (!mounted) return;
+      setList(getActiveContinueList());
+    };
+
+    load();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const handleContinue = (item) => {
+    if (item.source === 'api' && item.sessionId) {
+      navigate('/problem', {
+        state: {
+          sessionId: item.sessionId,
+          session: item.session,
+        },
+      });
+      return;
+    }
+
     navigate('/problem', { state: item });
   };
 
@@ -35,6 +137,11 @@ export default function ContinueStudy() {
   };
 
   const handleDelete = (idx) => {
+    if (list[idx]?.source === 'api') {
+      alert('서버 기반 이어하기 항목은 현재 삭제를 지원하지 않습니다.');
+      return;
+    }
+
     if (window.confirm('이 학습 기록을 삭제하시겠습니까?')) {
       try {
         const STORAGE_KEY = 'continueStudy';

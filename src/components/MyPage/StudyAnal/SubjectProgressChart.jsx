@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { readStudyHistory } from '../../../services/studyHistory';
 
 const SubjectProgressChart = () => {
     const [subjectData, setSubjectData] = useState([]);
 
     useEffect(() => {
-        // studyHistory에서 과목별 정답률 계산
         try {
-            const raw = localStorage.getItem('studyHistory');
-            const history = raw ? JSON.parse(raw) : [];
+            const history = readStudyHistory();
 
             // 과목별로 정답 수, 총 문제 수 집계
             const subjectStats = {};

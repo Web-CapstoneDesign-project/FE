@@ -11,5 +11,11 @@ export default defineConfig({
     port: 3000,        // 개발 서버 포트
     open: true,        // 서버 시작 시 브라우저 자동 실행
     strictPort: false, // 지정된 포트 사용 중이면 다른 포트 시도
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+    },
   }
 })

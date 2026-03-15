@@ -1,24 +1,32 @@
 // 과목/난이도/모드/시간을 선택하여 학습을 시작하는 화면
 // - 계약(입력/출력):
 //   입력 props: onStart?(payload)
-//   출력 payload: { subject('os'|'ds'|'web'), difficulty('초급'|'중급'|'고급'|null), mode('quiz'|'exam'|null), studyTimeMin(number|null) }
+//   출력 payload: { subject('os'|'ds'|'db'), difficulty('초급'|'중급'|'고급'|null), mode('quiz'|'exam'|null), studyTimeMin(number|null) }
 // - 동작 개요:
 //   1) 과목/난이도/모드/시간을 선택(일부 섹션은 HIDE로 숨김 가능)
 //   2) [학습 시작] 클릭 시 payload 생성 → onStart 호출 또는 라우팅으로 전달
 //   3) 추후: subject/difficulty에 따른 문제 JSON/API 로딩, exam 모드의 타이머는 /exam 페이지에서 처리
 // - 접근성: 키보드 Enter로 시작, 버튼에 role/aria 명시 일부 적용
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  listSubjects,
+  startSession,
+  getCurrentProblem,
+  toApiDifficulty,
+  toApiStudyMode,
+  toApiSubjectCode,
+} from "../../services/learningSession";
 import "../../styles/select.css";
 
 /**
  * 데이터 연동/구조 안내 (설계 주석)
  *
  * 1) 과목별 문제 JSON 구조 예시 (subject -> difficulty -> problems)
- *    - 실제로는 public 폴더 또는 API에서 가져옵니다.
- *    - 예: /data/problems/os.json, /data/problems/ds.json, /data/problems/web.json
+ *    - 실제 문제는 BE(data/problems) 기반 API를 통해 제공됩니다.
+ *    - FE는 학습 세션 API(/api/learning-sessions)를 통해 문제를 받습니다.
  *    {
- *      "subject": "os",                     // 과목 키 (os | ds | web)
+ *      "subject": "os",                     // 과목 키 (os | ds | db)
  *      "difficulties": {
  *        "초급": [{ id: 1, type: "mcq", question: "...", options: [...], answer: 2 }],
  *        "중급": [{ id: 10, ... }],
@@ -48,87 +56,112 @@ import "../../styles/select.css";
  * onStart(optional): (payload) => void
  *  payload = { subject, difficulty, mode, studyTimeMin }
  */
-export default function SelectPage({ onStart, ...props }) {
-  // 라우팅을 위한 navigate 훅
-  const navigate = useNavigate();
-  // HIDE 기능 제거: 모든 섹션 항상 표시
+const FALLBACK_SUBJECTS = [
+  { code: "OS", name: "운영체제" },
+  { code: "DS", name: "자료구조" },
+  { code: "DB", name: "데이터베이스" },
+];
 
-  // 선택 상태
+const SUBJECT_COLORS = {
+  OS: "blue",
+  DS: "green",
+  DB: "purple",
+};
+
+export default function SelectPage({ onStart, ...props }) {
+  const navigate = useNavigate();
+
+  const [subjects, setSubjects] = useState(FALLBACK_SUBJECTS);
+  const [subjectsLoading, setSubjectsLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const [subject, setSubject] = useState(null);
   const [difficulty, setDifficulty] = useState(null);
   const [mode, setMode] = useState(null);
-  const [studyTime, setStudyTime] = useState(30); // 분 (10~120)
+  const [studyTime, setStudyTime] = useState(30);
 
-  // 문제 데이터 상태 관리
-  const [problems, setProblems] = useState([]); // 선택된 문제 리스트
+  useEffect(() => {
+    let mounted = true;
 
-  // 과목/난이도가 변경될 때마다 문제 데이터 로드
-  React.useEffect(() => {
-    if (!subject) return;
-    
-    const urlMap = {
-      os: "/data/problems/os.json",
-      ds: "/data/problems/ds.json",
-      web: "/data/problems/web.json",
+    const loadSubjects = async () => {
+      setSubjectsLoading(true);
+      setError("");
+      try {
+        const data = await listSubjects();
+        if (!mounted) return;
+
+        if (Array.isArray(data) && data.length > 0) {
+          setSubjects(data);
+        } else {
+          setSubjects(FALLBACK_SUBJECTS);
+        }
+      } catch (e) {
+        if (!mounted) return;
+        setSubjects(FALLBACK_SUBJECTS);
+        setError(e.message || "과목 목록을 불러오지 못했습니다.");
+      } finally {
+        if (mounted) setSubjectsLoading(false);
+      }
     };
 
-    fetch(urlMap[subject])
-      .then((res) => res.json())
-      .then((json) => {
-        // 난이도에 따른 문제 필터링
-        const list = difficulty ? (json.difficulties[difficulty] || []) : [];
-        setProblems(list);
-      })
-      .catch(console.error);
-  }, [subject, difficulty]);
+    loadSubjects();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-  // 유효성 검사: 시작 버튼 활성화 조건
   const canStart = useMemo(() => {
-    // 과목, 난이도, 모드 모두 필수
     return !!subject && !!difficulty && !!mode;
   }, [subject, difficulty, mode]);
 
   const handleStart = async () => {
     if (!canStart) return;
+
+    setError("");
+
     let payload = {
       subject,
       difficulty,
       mode,
       studyTimeMin: Number(studyTime),
-      problems: problems,
-      problemCount: problems?.length,
     };
 
-    // 먼저 onStart에 기회를 줘서(추천 모드 등) payload를 수정할 수 있게 함
     if (typeof onStart === "function") {
       try {
         const result = await onStart(payload);
-        // onStart가 명시적으로 null을 반환하면 시작(네비게이션)을 취소
         if (result === null) return;
-        // onStart는 수정된 payload를 반환할 수 있음
         if (result && typeof result === 'object') {
           payload = { ...payload, ...result };
         }
       } catch (e) {
-        console.error('onStart 핸들러 오류:', e);
+        setError(e.message || '학습 시작 준비에 실패했습니다.');
+        return;
       }
     }
 
-    // 모드에 따라 적절한 페이지로 이동
-    if (payload.mode === "quiz") {
-      navigate('/problem', { state: payload });
-    } else if (payload.mode === "exam") {
-      navigate('/problem', { 
-        state: { 
-          ...payload, 
-          timeLimitMin: payload.studyTimeMin 
-        } 
+    try {
+      const session = await startSession({
+        subjectCode: toApiSubjectCode(payload.subject),
+        difficulty: toApiDifficulty(payload.difficulty),
+        studyMode: toApiStudyMode(payload.mode),
+        durationMinutes: Math.max(10, Math.min(60, Number(payload.studyTimeMin) || 30)),
       });
+
+      const currentProblem = await getCurrentProblem(session.sessionId);
+
+      navigate('/problem', {
+        state: {
+          sessionId: session.sessionId,
+          session,
+          currentProblem,
+        },
+      });
+    } catch (e) {
+      setError(e.message || '학습 세션 시작에 실패했습니다.');
     }
   };
 
-  // 키보드: Enter로 시작
-  React.useEffect(() => {
+  useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -137,7 +170,6 @@ export default function SelectPage({ onStart, ...props }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canStart, subject, difficulty, mode, studyTime]);
 
   return (
@@ -175,44 +207,35 @@ export default function SelectPage({ onStart, ...props }) {
             )}
           </div>
 
-          {/* 과목 선택 */}
+          {error && (
+            <div className="auth-alert error" role="alert" style={{ marginBottom: 12 }}>
+              {error}
+            </div>
+          )}
+
           <div className="block">
             <div className="block-head">
               <h3 className="block-title">과목 선택</h3>
             </div>
             <div className="card-grid">
-        {/* (과목 선택 처리) 여기에 추가 (구현방법 : 과목 카드 클릭 시 setSubject('os'|'ds'|'web');
-                  이후 위 useEffect에서 해당 과목 JSON을 가져와 난이도 선택값이 있으면
-                  json.difficulties[difficulty]로 필터링하여 setProblems(list) 실행) */}
-              <SubjectCard
-                active={subject === "os"}
-                color="blue"
-                title="운영체제"
-                onClick={() => setSubject("os")}
-              />
-              <SubjectCard
-                active={subject === "ds"}
-                color="green"
-                title="자료구조"
-                onClick={() => setSubject("ds")}
-              />
-              <SubjectCard
-                active={subject === "web"}
-                color="purple"
-                title="웹프레임워크"
-                onClick={() => setSubject("web")}
-              />
+              {subjects.map((item) => (
+                <SubjectCard
+                  key={item.code}
+                  active={subject === item.code}
+                  color={SUBJECT_COLORS[item.code] || "blue"}
+                  title={item.name}
+                  onClick={() => setSubject(item.code)}
+                />
+              ))}
             </div>
+            {subjectsLoading && <div style={{ marginTop: 10 }}>과목 불러오는 중...</div>}
           </div>
 
-          {/* 난이도 (HIDE 토글) */}
           <div className="block">
             <div className="block-head">
               <h3 className="block-title">난이도 선택</h3>
             </div>
             <div className="pill-grid">
-        {/* (난이도 선택 처리) 여기에 추가 (구현방법 : setDifficulty('초급'|'중급'|'고급') 호출 후
-                    메모된 과목 데이터 또는 fetch 결과에서 해당 난이도 배열만 골라 setProblems(list)) */}
                 <Pill
                   active={difficulty === "초급"}
                   onClick={() => setDifficulty("초급")}
@@ -234,14 +257,11 @@ export default function SelectPage({ onStart, ...props }) {
               </div>
           </div>
 
-          {/* 학습 모드 (HIDE 토글) */}
           <div className="block">
             <div className="block-head">
               <h3 className="block-title">학습 모드</h3>
             </div>
             <div className="mode-grid">
-        {/* (모드 선택 처리) 여기에 추가 (구현방법 : setMode('quiz'|'exam') 선택값 저장 →
-                    handleStart에서 mode 값에 따라 navigate('/quiz'|'/exam', { state: payload })로 분기) */}
                 <ModeCard
                   active={mode === "quiz"}
         
@@ -258,7 +278,6 @@ export default function SelectPage({ onStart, ...props }) {
               </div>
           </div>
 
-          {/* 학습 시간 (HIDE 토글) */}
           <div className="block">
             <div className="block-head">
               <h3 className="block-title">학습 시간 설정</h3>
@@ -268,9 +287,6 @@ export default function SelectPage({ onStart, ...props }) {
                   <span className="time-label">학습 시간</span>
                   <span className="time-value">{studyTime}분</span>
                 </div>
-        {/* (시험 시간 적용) 여기에 추가 (구현방법 : exam 모드에서만 의미 있게 사용.
-                    handleStart에서 payload.studyTimeMin으로 넘긴 뒤 /exam 페이지에서
-                    useEffect+setInterval로 카운트다운을 구현하고 0이 되면 자동 제출) */}
                 <input
                   type="range"
                   min={10}
@@ -287,7 +303,6 @@ export default function SelectPage({ onStart, ...props }) {
               </div>
           </div>
 
-          {/* 시작 버튼 */}
           <div className="action-row">
             <button
               className={`btn-start ${canStart ? "on" : "off"}`}

@@ -1,9 +1,8 @@
-# Draw-A-Day
+# CSTime FE
 
-학습 지원 서비스 프로젝트
+컴퓨터공학 학습 지원 서비스 프론트엔드 프로젝트입니다.
 
-
-# 도메인 
+## 도메인
 [CSTIME](https://study-app-sigma-lemon.vercel.app/)
 
 ## 📋 목차
@@ -12,19 +11,23 @@
 - [주요 기능](#주요-기능)
 - [실행 환경](#실행-환경)
 - [설치 및 실행 방법](#설치-및-실행-방법)
+- [백엔드 연동](#백엔드-연동)
 - [프로젝트 구조](#프로젝트-구조)
 - [기술 스택](#기술-스택)
+- [최근 업데이트](#최근-업데이트)
 
 ## 프로젝트 소개
 
-학습자들을 위한 문제 풀이 및 학습 관리 플랫폼입니다. 과목별 문제 풀이, 오답 노트, 학습 분석, 직업 추천 등의 기능을 제공합니다.
+학습자를 위한 문제 풀이 및 학습 관리 플랫폼입니다. 과목 선택, 세션 기반 문제 풀이, 오답 노트, 학습 분석, 직무 추천 기능을 제공합니다.
 
 ## 주요 기능
 
-- **문제 풀이**: 운영체제(OS), 자료구조(DS), 웹(Web) 과목별 문제 제공
-- **오답 노트**: 틀린 문제를 과목별, 난이도별로 관리
-- **학습 분석**: 학습 진도, 과목별 정답률 등을 시각화
-- **직업 추천**: 과목별 성취도를 바탕으로 적합한 직업 추천
+- **인증 플로우**: 로그인/회원가입, 토큰 기반 인증, 401/403 시 refresh 1회 자동 재시도
+- **문제 풀이**: 운영체제(OS), 자료구조(DS), 데이터베이스(DB) 과목별 학습 세션
+- **이어서 학습**: 서버 resume API 우선 + 로컬 스냅샷 fallback
+- **오답 노트**: 서버 wrong-notes API 우선 + 로컬 fallback
+- **학습 분석**: 학습 진도, 과목별 정답률, 최근 활동 시각화
+- **직업 추천**: 추천 조회 후 데이터가 없으면 생성 API 순차 시도
 - **다크/라이트 테마**: 사용자 선호에 따른 테마 지원
 
 ## 실행 환경
@@ -47,8 +50,8 @@
 ### 1. 저장소 클론
 
 ```bash
-git clone https://github.com/Learning-support-service/common-directory.git
-cd common-directory
+git clone https://github.com/Web-CapstoneDesign-project/FE.git
+cd FE
 ```
 
 ### 2. 의존성 설치
@@ -61,21 +64,15 @@ npm install
 
 ### 3. 개발 서버 실행
 
-다음 명령어 중 하나를 사용하여 개발 서버를 실행할 수 있습니다:
+다음 명령어로 개발 서버를 실행합니다:
 
-**방법 1: 자동으로 브라우저 열기**
-```bash
-npm start
-```
-
-**방법 2: 수동으로 브라우저 접속**
 ```bash
 npm run dev
 ```
 
 개발 서버가 실행되면 브라우저에서 다음 주소로 접속합니다:
 ```
-http://localhost:3000
+http://localhost:5173
 ```
 
 ### 4. 프로덕션 빌드
@@ -104,40 +101,50 @@ ESLint를 실행하여 코드 품질을 확인:
 npm run lint
 ```
 
+## 백엔드 연동
+
+- 기본 API 경로: `/api/*`
+- 개발 환경에서는 Vite 프록시를 통해 `http://localhost:8080` 백엔드로 전달됩니다.
+- 프로덕션에서는 `VITE_API_BASE_URL` 환경변수로 백엔드 주소를 지정할 수 있습니다.
+
+예시:
+
+```bash
+VITE_API_BASE_URL=http://localhost:8080
+```
+
 ## 프로젝트 구조
 
 ```
-common-directory/
+FE/
 ├── public/                 # 정적 파일
-│   └── data/              # 문제 데이터 (JSON)
+│   └── data/               # 문제 데이터(JSON)
 │       └── problems/
-│           ├── ds.json    # 자료구조 문제
-│           ├── os.json    # 운영체제 문제
-│           └── web.json   # 웹 문제
+│           ├── ds.json
+│           ├── os.json
+│           └── web.json
 ├── src/
-│   ├── components/        # React 컴포넌트
-│   │   ├── auth/         # 인증 관련
-│   │   ├── Home/         # 홈 화면
-│   │   ├── Login/        # 로그인
-│   │   ├── SignIn/       # 회원가입
-│   │   ├── SelectCourse/ # 과목 선택
-│   │   ├── Problem/      # 문제 풀이
-│   │   ├── MyPage/       # 마이페이지
-│   │   └── layout/       # 레이아웃
-│   ├── pages/            # 페이지 컴포넌트
-│   ├── contexts/         # React Context (테마 등)
-│   ├── services/         # 비즈니스 로직
-│   │   ├── localAuth.js  # 로컬 인증
-│   │   └── wrongProblems.js # 오답 관리
-│   ├── styles/           # CSS 파일
-│   │   └── *.css           
-│   ├── App.jsx           # 메인 앱 컴포넌트
-│   └── main.jsx          # 엔트리 포인트
-├── package.json          # 프로젝트 설정 및 의존성
-├── vite.config.js        # Vite 설정
-├── tailwind.config.js    # Tailwind CSS 설정
-├── eslint.config.js      # ESLint 설정
-└── README.md             # 프로젝트 문서
+│   ├── assets/
+│   │   └── cslogo.svg
+│   ├── components/
+│   ├── pages/
+│   ├── contexts/
+│   ├── services/
+│   │   ├── apiClient.js
+│   │   ├── localAuth.js
+│   │   ├── learningSession.js
+│   │   ├── studyHistory.js
+│   │   ├── userProfile.js
+│   │   ├── wrongNotesApi.js
+│   │   └── wrongProblems.js
+│   ├── styles/
+│   ├── App.jsx
+│   └── main.jsx
+├── package.json
+├── vite.config.js
+├── tailwind.config.js
+├── eslint.config.js
+└── README.md
 ```
 
 ## 기술 스택
@@ -165,7 +172,7 @@ common-directory/
 
 ### 포트가 이미 사용 중인 경우
 
-3000 포트가 이미 사용 중이면 다른 포트가 자동으로 할당됩니다. 터미널에 표시되는 URL을 확인하세요.
+5173 포트가 이미 사용 중이면 다른 포트가 자동으로 할당됩니다. 터미널에 표시되는 URL을 확인하세요.
 
 ### 의존성 설치 오류
 
@@ -197,3 +204,16 @@ v18.0.0 이상이어야 합니다.
 ## 기여
 
 이 프로젝트는 Learning-support-service 팀에서 관리합니다.
+
+## 최근 업데이트
+
+### 2026-03-15
+
+- 인증 자동복구(401/403 → refresh 1회 재시도 → 실패 시 로그인 유도) 적용
+- 문제 풀이 API 기반 흐름(`start/current/submit/next/finish/result`) 정리
+- 이어하기/오답노트 API 우선 + 로컬 fallback 구조 정비
+- 레거시/고아 파일 정리
+- 홈 헤더 브랜드 로고(`src/assets/cslogo.svg`) 적용 및 아이콘 크기 동기화
+- 통합/보완 문서 추가
+	- `1차_통합_문서.md`
+	- `BE_미구현_및_보완요청_정리.md`

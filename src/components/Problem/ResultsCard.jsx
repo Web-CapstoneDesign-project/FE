@@ -1,8 +1,12 @@
 import React from 'react';
 
 const ResultsCard = ({ results }) => {
+  const totalProblems = Array.isArray(results.problems) ? results.problems.length : 0;
+  const safeCorrectCount = Number(results.correctCount || 0);
+  const scorePercent = totalProblems > 0 ? Math.round((safeCorrectCount / totalProblems) * 100) : 0;
+
   const getGrade = () => {
-    const score = Math.round((results.correctCount / (results.correctCount + results.wrongCount)) * 100) || 0;
+    const score = scorePercent;
     if (score >= 90) return ['A', '매우 우수'];
     if (score >= 80) return ['B', '우수'];
     if (score >= 70) return ['C', '보통'];
@@ -18,7 +22,10 @@ const ResultsCard = ({ results }) => {
         <div className="subject-info">
           {results.subject === 'os' && '운영체제'}
           {results.subject === 'ds' && '자료구조'}
-          {results.subject === 'web' && '웹프레임워크'}
+          {results.subject === 'db' && '데이터베이스'}
+          {results.subject === 'DB' && '데이터베이스'}
+          {results.subject === 'OS' && '운영체제'}
+          {results.subject === 'DS' && '자료구조'}
           {results.difficulty && ` - ${results.difficulty}`}
         </div>
         <div className="result-circle">
@@ -42,7 +49,7 @@ const ResultsCard = ({ results }) => {
               cy="80"
               style={{
                 strokeDasharray: `${2 * Math.PI * 70}`,
-                strokeDashoffset: `${2 * Math.PI * 70 * (1 - (results.correctCount / results.problems.length))}`,
+                strokeDashoffset: `${2 * Math.PI * 70 * (1 - (totalProblems > 0 ? safeCorrectCount / totalProblems : 0))}`,
               }}
             />
             <defs>
@@ -54,7 +61,7 @@ const ResultsCard = ({ results }) => {
           </svg>
           <div className="result-percentage">
             <span className="percentage-value">
-              {Math.round((results.correctCount / results.problems.length) * 100)}
+              {scorePercent}
             </span>
             <span className="percentage-symbol">%</span>
           </div>
@@ -72,18 +79,18 @@ const ResultsCard = ({ results }) => {
         </div>
         <div className="score-item">
           <span className="score-label">총 문제 수</span>
-          <span className="score-value">{results.problems.length}</span>
+          <span className="score-value">{totalProblems}</span>
         </div>
       </div>
 
       <div className="problem-review">
         <h3 className="review-title">문제 리뷰</h3>
-        {results.problems.map((problem, index) => (
+        {(results.problems || []).map((problem, index) => (
           <div key={index} className="review-item">
             <div className="review-header">
               <div className="review-number-container">
                 <span className="review-number">{index + 1}번</span>
-                {problem.userSelectedIndex === problem.answerIndex ? (
+                {problem.userSelectedIndex >= 0 && problem.userSelectedIndex === problem.answerIndex ? (
                   <span className="review-result correct">
                     <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none">
                       <polyline points="20 6 9 17 4 12"></polyline>
@@ -106,8 +113,8 @@ const ResultsCard = ({ results }) => {
               <div className="review-answers">
                 <div className="answer-row">
                   <div className="answer-label">선택한 답안</div>
-                  <div className={`answer-value ${problem.userSelectedIndex === problem.answerIndex ? 'correct' : 'wrong'}`}>
-                    {problem.userSelectedIndex + 1}번
+                  <div className={`answer-value ${problem.userSelectedIndex >= 0 && problem.userSelectedIndex === problem.answerIndex ? 'correct' : 'wrong'}`}>
+                    {problem.userSelectedIndex >= 0 ? `${problem.userSelectedIndex + 1}번` : '미응답'}
                   </div>
                 </div>
                 <div className="answer-row">
