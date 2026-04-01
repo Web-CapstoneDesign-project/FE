@@ -1,4 +1,4 @@
-import { clearTokens, getRefreshToken, request, setTokens } from './apiClient'
+import { clearTokens, getAccessToken, getRefreshToken, request, setTokens } from './apiClient'
 
 const CURRENT_USER_KEY = 'studyapp_current_user'
 const LEGACY_CURRENT_USER_KEY = 'currentUser'
@@ -6,17 +6,6 @@ const LEGACY_CURRENT_USER_KEY = 'currentUser'
 function setCurrentUser(user) {
   localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user))
   localStorage.setItem(LEGACY_CURRENT_USER_KEY, JSON.stringify(user))
-}
-
-function getStoredUser() {
-  const json = localStorage.getItem(CURRENT_USER_KEY)
-  if (!json) return null
-
-  try {
-    return JSON.parse(json)
-  } catch {
-    return null
-  }
 }
 
 function clearCurrentUser() {
@@ -89,6 +78,12 @@ export async function logout() {
 }
 
 export async function getUser() {
+  const hasToken = Boolean(getAccessToken() || getRefreshToken())
+  if (!hasToken) {
+    clearCurrentUser()
+    return { success: false, message: '인증 필요' }
+  }
+
   try {
     const user = await request('/api/users/me', { method: 'GET' })
     if (user) {
@@ -96,8 +91,6 @@ export async function getUser() {
       return { success: true, user }
     }
 
-    const storedUser = getStoredUser()
-    if (storedUser) return { success: true, user: storedUser }
     return { success: false, message: '인증 필요' }
   } catch (error) {
     if (isAuthError(error)) {
@@ -106,8 +99,6 @@ export async function getUser() {
       return { success: false, message: '인증이 만료되었습니다. 다시 로그인해주세요.' }
     }
 
-    const storedUser = getStoredUser()
-    if (storedUser) return { success: true, user: storedUser }
-    return { success: false, message: error.message || '인증 필요' }
+    return { success: false, message: error.message || '사용자 정보를 확인하지 못했습니다.' }
   }
 }

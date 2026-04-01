@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect } from "react";
-import * as wrongProblemsService from "../../../services/wrongProblems";
 import { getWrongNoteDetail, getWrongNotes } from "../../../services/wrongNotesApi";
 import SubjectFilter from "./SubjectFilter";
 import DifficultyFilter from "./DifficultyFilter";
@@ -13,35 +12,11 @@ const SUBJECT_MAP = {
     db: "데이터베이스",
 };
 
-const DIFFICULTY_MAP = {
-    easy: "초급",
-    medium: "중급",
-    hard: "고급",
-};
-
 const REVERSE_DIFFICULTY_MAP = {
     "초급": "easy",
     "중급": "medium",
     "고급": "hard",
 };
-
-function normalizeLocalWrongItems(wrongItems) {
-    return wrongItems
-        .filter((entry) => entry && entry.question && Array.isArray(entry.choices))
-        .map((entry) => {
-            const diffLabel = entry.difficulty || DIFFICULTY_MAP[entry.difficultyKey] || '중급';
-            const diffKey = entry.difficultyKey || REVERSE_DIFFICULTY_MAP[diffLabel] || 'medium';
-
-            return {
-                ...entry,
-                id: entry.id ?? entry.problemId,
-                subjectKey: entry.subject,
-                difficulty: diffLabel,
-                difficultyKey: diffKey,
-                subjectLabel: SUBJECT_MAP[entry.subject] || entry.subject,
-            };
-        });
-}
 
 function normalizeApiWrongItem(summary, detail) {
     const diffLabel = summary.difficulty || '중급';
@@ -75,40 +50,35 @@ const ReviewNote = () => {
     const [selectedDifficulty, setSelectedDifficulty] = useState("all");
     const [showExplanation, setShowExplanation] = useState({});
     const [allWrongProblems, setAllWrongProblems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
 
     useEffect(() => {
         const loadWrongProblems = async () => {
+            setLoading(true);
+            setLoadError("");
+
             try {
-                // 1) 서버 wrong-notes API 우선 시도
                 const wrongList = await getWrongNotes();
                 const summaries = Array.isArray(wrongList?.problems) ? wrongList.problems : [];
 
-                if (summaries.length > 0) {
-                    const details = await Promise.allSettled(
-                        summaries.map((item) => getWrongNoteDetail(item.problemId))
-                    );
+                const details = await Promise.allSettled(
+                    summaries.map((item) => getWrongNoteDetail(item.problemId))
+                );
 
-                    const merged = summaries.map((summary, index) => {
-                        const detailResult = details[index];
-                        const detail = detailResult?.status === 'fulfilled' ? detailResult.value : null;
-                        return normalizeApiWrongItem(summary, detail);
-                    });
+                const merged = summaries.map((summary, index) => {
+                    const detailResult = details[index];
+                    const detail = detailResult?.status === 'fulfilled' ? detailResult.value : null;
+                    return normalizeApiWrongItem(summary, detail);
+                });
 
-                    setAllWrongProblems(merged);
-                    return;
-                }
-            } catch {
-                // 2) API 미구현/오류 시 로컬 fallback
-            }
-
-            try {
-                const wrongItems = wrongProblemsService.getAll();
-                const enrichedProblems = normalizeLocalWrongItems(wrongItems);
-
-                setAllWrongProblems(enrichedProblems);
+                setAllWrongProblems(merged);
             } catch (e) {
-                console.error('failed to load wrong problems', e);
+                console.error('failed to load wrong notes from api', e);
+                setLoadError(e.message || '오답노트를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
                 setAllWrongProblems([]);
+            } finally {
+                setLoading(false);
             }
         };
 
@@ -141,7 +111,11 @@ const ReviewNote = () => {
             />
 
             <div className="wrong-list">
-                {filteredProblems.length === 0 ? (
+                {loading ? (
+                    <div className="no-wrong-note">오답노트를 불러오는 중입니다...</div>
+                ) : loadError ? (
+                    <div className="no-wrong-note">{loadError}</div>
+                ) : filteredProblems.length === 0 ? (
                     <div className="no-wrong-note">해당 조건의 오답이 없습니다 🎉</div>
                 ) : (
                     filteredProblems.map((p, index) => (

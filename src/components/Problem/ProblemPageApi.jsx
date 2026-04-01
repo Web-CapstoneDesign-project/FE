@@ -16,7 +16,6 @@ import {
   toUiSubjectCode,
 } from '../../services/learningSession';
 import { appendStudyHistory, createHistoryEntryFromSessionResult } from '../../services/studyHistory';
-import { add as addWrongProblem, remove as removeWrongProblem } from '../../services/wrongProblems';
 
 const CONTINUE_STUDY_KEY = 'continueStudy';
 
@@ -24,12 +23,6 @@ const SUBJECT_LABEL = {
   os: '운영체제',
   ds: '자료구조',
   db: '데이터베이스',
-};
-
-const DIFFICULTY_KEY_MAP = {
-  '초급': 'easy',
-  '중급': 'medium',
-  '고급': 'hard',
 };
 
 function formatClock(seconds) {
@@ -221,26 +214,6 @@ export default function ProblemPageApi() {
         elapsedSeconds,
       });
       setSubmission(result);
-
-      const subjectKey = toUiSubjectCode(problemData.subjectCode);
-      const difficultyLabel = toUiDifficulty(problemData.difficulty);
-      const difficultyKey = DIFFICULTY_KEY_MAP[difficultyLabel] || 'easy';
-
-      if (result.correct) {
-        removeWrongProblem(subjectKey, problemData.problemId);
-      } else {
-        addWrongProblem({
-          subject: subjectKey,
-          id: problemData.problemId,
-          difficulty: difficultyLabel,
-          difficultyKey,
-          question: problemData.question,
-          choices: (problemData.choices || []).map((choice) => choice.content),
-          answerIndex: result.correctChoiceNumber != null ? Math.max(0, result.correctChoiceNumber - 1) : null,
-          userSelectedIndex: selectedOption,
-          explanation: result.explanation || '',
-        });
-      }
     } catch (e) {
       setError(e.message || '답안 제출에 실패했습니다.');
     } finally {

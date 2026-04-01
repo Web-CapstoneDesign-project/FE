@@ -28,6 +28,16 @@ export default function ProtectedRoute({ children }) {
     return () => { mounted = false }
   }, [])
 
+  useEffect(() => {
+    const handleAuthRequired = () => {
+      setAuthed(false)
+      setStatus('done')
+    }
+
+    window.addEventListener('studyapp:auth-required', handleAuthRequired)
+    return () => window.removeEventListener('studyapp:auth-required', handleAuthRequired)
+  }, [])
+
   // 로딩 중에는 빈 화면(혹은 로더) 표시
   if (status === 'loading') return null
   return authed ? children : <Navigate to="/auth/login" replace />

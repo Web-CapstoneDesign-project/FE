@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react'
-import * as wrongProblems from '../../services/wrongProblems'
 import { readStudyHistory } from '../../services/studyHistory'
 import '../../styles/mypage.css'
 

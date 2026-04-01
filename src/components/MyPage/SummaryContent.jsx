@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as localAuth from '../../services/localAuth';
-import { readStudyHistory } from '../../services/studyHistory';
+import { getHistoryDateKey, readStudyHistory, summarizeStudyHistory } from '../../services/studyHistory';
 
 const getRatingClass = (rating) => {
     switch (rating) {
@@ -34,49 +34,20 @@ const SummaryContent = () => {
         const loadStats = () => {
             try {
                 const history = readStudyHistory();
+                const summary = summarizeStudyHistory(history);
 
-                // 총 푼 문제 수, 총 정답수, 평균 시간
-                let solved = 0;
-                let correct = 0;
-                let totalDuration = 0;
-                let recordCount = 0;
-
-                history.forEach((rec) => {
-                    solved += Number(rec.total || 0);
-                    correct += Number(rec.correctCount || 0);
-                    if (typeof rec.averageTime === 'number') {
-                        totalDuration += rec.averageTime;
-                        recordCount++;
-                    }
-                });
-
-                setTotalSolved(solved);
-                setTotalCorrect(correct);
-
-                // 평균 시간 계산 (초 단위)
-                const avgTime = recordCount > 0 ? Math.round(totalDuration / recordCount) : 0;
-                setAverageTime(avgTime);
+                setTotalSolved(summary.totalSolved);
+                setTotalCorrect(summary.totalCorrect);
+                setAverageTime(summary.averageTime);
+                setStreak(summary.streak);
 
                 // 최근 활동 (최신 5개)
                 const recent = history.slice(0, 5).map((rec) => ({
-                    date: rec.date ? rec.date.split(' ')[0] : '',
+                    date: getHistoryDateKey(rec) || '',
                     content: `${rec.total || 0}개 문제 풀이 · 정답률 ${rec.total ? Math.round((rec.correctCount||0) / rec.total * 100) : 0}%`,
                     rating: (rec.correctCount && rec.total && (rec.correctCount / rec.total) >= 0.85) ? '우수' : ((rec.correctCount && rec.total && (rec.correctCount / rec.total) >= 0.5) ? '보통' : '미흡')
                 }));
                 setRecentActivities(recent);
-
-                // 연속 학습(streak) 계산
-                const studyDates = new Set();
-                history.forEach(r => { if (r.date) studyDates.add(r.date.split(' ')[0]); });
-                let s = 0;
-                const today = new Date();
-                for (let i = 0; i < 365; i++) {
-                    const d = new Date(today);
-                    d.setDate(today.getDate() - i);
-                    const ds = d.toISOString().split('T')[0];
-                    if (studyDates.has(ds)) s++; else break;
-                }
-                setStreak(s);
             } catch (e) {
                 console.error('학습 기록에서 통계 로드 실패:', e);
             }

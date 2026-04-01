@@ -1,12 +1,12 @@
 // 홈 대시보드 컴포넌트
 // - 책임: 인사말, 간단 통계, 주요 액션 카드(빠른 시작/추천/이어서 학습), 최근 활동
-// - 인증: localAuth.getUser()로 로컬스토리지에서 사용자 이름 조회하여 인사말에 표시
+// - 인증: localAuth.getUser()로 서버 우선 사용자 조회 후 인사말 표시
 // - 추후 연동: 통계/최근활동은 백엔드 API 연동 예정
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import * as localAuth from '../../services/localAuth';
-import { readStudyHistory, SUBJECT_LABELS } from '../../services/studyHistory';
+import { readStudyHistory, SUBJECT_LABELS, summarizeStudyHistory } from '../../services/studyHistory';
 import cslogo from '../../assets/cslogo.svg';
 import '../../styles/home.css';
 
@@ -30,91 +30,41 @@ export default function Home() {
     correctRate: 0,
     studyStreak: 0
   });
-  useEffect(() => {
-      const refreshUser = () => {
-        // localStorage에서 닉네임 다시 읽기
-        const cur = JSON.parse(localStorage.getItem('currentUser'));
-        setUserName(cur?.name || '사용자');
-      };
-      window.addEventListener('nicknameChanged', refreshUser);
-      return () => window.removeEventListener('nicknameChanged', refreshUser);
-    }, []);
   
   // 실제 최근 활동 데이터
   const [recentActivities, setRecentActivities] = useState([]);
 
+  const fetchUser = useCallback(async () => {
+    try {
+      const result = await localAuth.getUser();
+      if (result.success && result.user?.name) {
+        setUserName(result.user.name);
+        setIsLoggedIn(true);
+      } else {
+        setUserName('사용자');
+        setIsLoggedIn(false);
+      }
+    } catch (e) {
+      console.error('사용자 불러오기 실패:', e);
+      setUserName('사용자');
+      setIsLoggedIn(false);
+    }
+  }, []);
+
   const calculateStats = useCallback(() => {
     try {
       const studyHistory = readStudyHistory();
-      
-      // 오늘 날짜를 YYYY-MM-DD 형식으로
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const day = String(now.getDate()).padStart(2, '0');
-      const today = `${year}-${month}-${day}`;
-      
-      // 오늘 푼 문제 수 계산
-      let todayProblems = 0;
-      let totalCorrect = 0;
-      let totalProblems = 0;
-      
-      studyHistory.forEach((record) => {
-        const recordDate = record.date?.split(' ')[0];
-        
-        if (recordDate === today) todayProblems += record.total || 0;
-        
-        // 전체 정답률 계산
-        totalProblems += record.total || 0;
-        totalCorrect += record.correctCount || 0;
-      });
-      
-      const correctRate = totalProblems > 0 ? Math.round((totalCorrect / totalProblems) * 100) : 0;
-      
-      // 연속 학습 일수 계산
-      const studyStreak = calculateStudyStreak(studyHistory);
+      const summary = summarizeStudyHistory(studyHistory);
       
       setStatsData({
-        todayProblems,
-        correctRate,
-        studyStreak
+        todayProblems: summary.todaySolved,
+        correctRate: summary.correctRate,
+        studyStreak: summary.streak
       });
     } catch (e) {
       console.error('계산된 정보 불러오기 실패:', e);
     }
   }, [])
-  
-  // 연속 학습 일수 계산
-  const calculateStudyStreak = (history) => {
-    if (!history || history.length === 0) return 0;
-    
-    // 날짜별로 학습 여부 확인
-    const studyDates = new Set();
-    history.forEach(record => {
-      if (record.date) {
-        const date = record.date.split(' ')[0];
-        studyDates.add(date);
-      }
-    });
-    
-    // 오늘부터 역순으로 연속 일수 계산
-    let streak = 0;
-    const today = new Date();
-    
-    for (let i = 0; i < 365; i++) {
-      const checkDate = new Date(today);
-      checkDate.setDate(today.getDate() - i);
-      const dateStr = checkDate.toISOString().split('T')[0];
-      
-      if (studyDates.has(dateStr)) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-    
-    return streak;
-  }
   
   // 최근 활동 가져오기
   const loadRecentActivities = useCallback(() => {
@@ -144,23 +94,6 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const result = await localAuth.getUser()
-        if (result.success && result.user?.name) {
-          setUserName(result.user.name)
-          setIsLoggedIn(true)
-        } else {
-          setUserName('사용자')
-          setIsLoggedIn(false)
-        }
-      } catch (e) {
-        console.error('사용자 불러오기 실패:', e)
-        setUserName('사용자')
-        setIsLoggedIn(false)
-      }
-    }
-
     const loadData = () => {
       calculateStats()
       loadRecentActivities()
@@ -171,16 +104,23 @@ export default function Home() {
 
     const handleFocus = () => {
       loadData()
+      fetchUser()
+    }
+
+    const handleUserUpdated = () => {
+      fetchUser()
     }
 
     window.addEventListener('focus', handleFocus)
+    window.addEventListener('user-updated', handleUserUpdated)
     const interval = setInterval(loadData, 5000)
 
     return () => {
       window.removeEventListener('focus', handleFocus)
+      window.removeEventListener('user-updated', handleUserUpdated)
       clearInterval(interval)
     }
-  }, [calculateStats, loadRecentActivities])
+  }, [calculateStats, loadRecentActivities, fetchUser])
   
   // 타임스탬프 포맷팅
   const formatTimestamp = (dateStr) => {
