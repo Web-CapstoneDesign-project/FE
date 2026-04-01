@@ -311,3 +311,17 @@ FE는 인증/학습 세션/프로필 설정 일부는 BE API와 연결되어 있
 - 통계:
   - 동일 학습 결과에 대해 Home vs MyPage 수치 일치
   - 빈 데이터/부분 데이터에서 예외 없이 렌더링
+
+## 10) T6 적용 결과 (2026-04-01)
+
+- 적용 파일(FE):
+  - `FE/src/services/learningSession.js`
+  - `FE/src/components/ContinueStudy/ContinueStudy.jsx`
+- 적용 정책:
+  - `GET /api/learning-sessions/resume` 호출 실패 시 상태코드별 fallback 분기 적용
+  - `404/405/501`은 `resume-api-unavailable`로 분류하여 로컬 이어하기 목록 사용
+  - 기타 오류는 `resume-api-error`로 분류하여 로컬 이어하기 목록 사용
+  - 서버 세션이 없는 경우에도 로컬 목록을 표시하되, 안내 문구로 현재 데이터 소스를 명시
+- UX 정책:
+  - 서버 기반 이어하기 항목은 삭제 불가(기존 정책 유지)
+  - 로컬 fallback 시 사용자에게 "로컬 기록 표시 중" 메시지를 노출해 동작 원인을 명확화

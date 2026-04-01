@@ -96,3 +96,33 @@ export async function getResumeSession() {
     method: 'GET',
   });
 }
+
+function isResumeApiUnsupported(error) {
+  return [404, 405, 501].includes(Number(error?.status));
+}
+
+export async function getResumeSessionWithPolicy() {
+  try {
+    const session = await getResumeSession();
+    return {
+      session: session || null,
+      source: 'api',
+      fallbackReason: null,
+    };
+  } catch (error) {
+    if (isResumeApiUnsupported(error)) {
+      return {
+        session: null,
+        source: 'local',
+        fallbackReason: 'resume-api-unavailable',
+      };
+    }
+
+    return {
+      session: null,
+      source: 'local',
+      fallbackReason: 'resume-api-error',
+      error,
+    };
+  }
+}

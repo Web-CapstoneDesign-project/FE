@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
-import { getResumeSession, toUiDifficulty, toUiStudyMode, toUiSubjectCode } from '../../services/learningSession';
+import { getResumeSessionWithPolicy, toUiDifficulty, toUiStudyMode, toUiSubjectCode } from '../../services/learningSession';
 import '../../styles/problem.css';
 
 // localStorage 키
@@ -85,30 +85,36 @@ export default function ContinueStudy() {
   const navigate = useNavigate();
   const { theme } = useTheme();
   const [list, setList] = useState([]);
+  const [resumeNotice, setResumeNotice] = useState('');
 
   useEffect(() => {
     let mounted = true;
 
     const load = async () => {
-      try {
-        const resume = await getResumeSession();
-        if (!mounted) return;
+      const { session, fallbackReason } = await getResumeSessionWithPolicy();
+      if (!mounted) return;
 
-        if (resume?.sessionId) {
-          const mapped = mapResumeToItem(resume);
-          if (!isCompletedItem(mapped)) {
-            setList([mapped]);
-            return;
-          }
-
-          setList(getActiveContinueList());
+      if (session?.sessionId) {
+        const mapped = mapResumeToItem(session);
+        if (!isCompletedItem(mapped)) {
+          setResumeNotice('');
+          setList([mapped]);
           return;
         }
-      } catch {
-        // fallback to local data
+
+        setResumeNotice('서버 이어하기 세션이 완료 상태여서 로컬 기록을 표시합니다.');
+        setList(getActiveContinueList());
+        return;
       }
 
-      if (!mounted) return;
+      if (fallbackReason === 'resume-api-unavailable') {
+        setResumeNotice('서버 이어하기 API가 아직 없어 로컬 저장 기록을 표시합니다.');
+      } else if (fallbackReason === 'resume-api-error') {
+        setResumeNotice('서버 이어하기 조회에 실패하여 로컬 저장 기록을 표시합니다.');
+      } else {
+        setResumeNotice('서버 이어하기 항목이 없어 로컬 저장 기록을 표시합니다.');
+      }
+
       setList(getActiveContinueList());
     };
 
@@ -203,6 +209,7 @@ export default function ContinueStudy() {
             새로운 학습을 시작하거나<br />
             기존 학습을 완료하면 이곳에 표시됩니다
           </p>
+          {resumeNotice && <p className="empty-description">{resumeNotice}</p>}
           <button className="btn-main" onClick={handleHome}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
@@ -219,6 +226,7 @@ export default function ContinueStudy() {
     <div className={`continue-study-page ${theme}`}>
       <h1 className="continue-title">이어서 학습하기</h1>
       <p className="continue-desc">중단했던 학습을 이어서 진행하세요</p>
+      {resumeNotice && <p className="continue-desc">{resumeNotice}</p>}
       <div className="continue-list">
         {list.map((item, idx) => {
           const modeInfo = getModeInfo(item.mode);
