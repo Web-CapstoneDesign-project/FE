@@ -149,6 +149,7 @@ const Settings = () => {
     // 다른 컴포넌트에 변경 알림
     try {
       window.dispatchEvent(new CustomEvent("user-updated"));
+      window.dispatchEvent(new CustomEvent("nicknameChanged"));
     } catch {
       // ignore
     }

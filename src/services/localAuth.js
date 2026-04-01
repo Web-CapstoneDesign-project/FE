@@ -9,11 +9,15 @@ function setCurrentUser(user) {
 }
 
 function getStoredUser() {
-  const json = localStorage.getItem(CURRENT_USER_KEY)
+  const json = localStorage.getItem(CURRENT_USER_KEY) || localStorage.getItem(LEGACY_CURRENT_USER_KEY)
   if (!json) return null
 
   try {
-    return JSON.parse(json)
+    const user = JSON.parse(json)
+    if (user && !localStorage.getItem(CURRENT_USER_KEY)) {
+      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user))
+    }
+    return user
   } catch {
     return null
   }
