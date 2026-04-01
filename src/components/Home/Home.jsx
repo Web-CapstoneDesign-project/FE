@@ -6,7 +6,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import * as localAuth from '../../services/localAuth';
-import { readStudyHistory, SUBJECT_LABELS } from '../../services/studyHistory';
+import { readStudyHistory, SUBJECT_LABELS, summarizeStudyHistory } from '../../services/studyHistory';
 import cslogo from '../../assets/cslogo.svg';
 import '../../styles/home.css';
 
@@ -54,75 +54,17 @@ export default function Home() {
   const calculateStats = useCallback(() => {
     try {
       const studyHistory = readStudyHistory();
-      
-      // 오늘 날짜를 YYYY-MM-DD 형식으로
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const day = String(now.getDate()).padStart(2, '0');
-      const today = `${year}-${month}-${day}`;
-      
-      // 오늘 푼 문제 수 계산
-      let todayProblems = 0;
-      let totalCorrect = 0;
-      let totalProblems = 0;
-      
-      studyHistory.forEach((record) => {
-        const recordDate = record.date?.split(' ')[0];
-        
-        if (recordDate === today) todayProblems += record.total || 0;
-        
-        // 전체 정답률 계산
-        totalProblems += record.total || 0;
-        totalCorrect += record.correctCount || 0;
-      });
-      
-      const correctRate = totalProblems > 0 ? Math.round((totalCorrect / totalProblems) * 100) : 0;
-      
-      // 연속 학습 일수 계산
-      const studyStreak = calculateStudyStreak(studyHistory);
+      const summary = summarizeStudyHistory(studyHistory);
       
       setStatsData({
-        todayProblems,
-        correctRate,
-        studyStreak
+        todayProblems: summary.todaySolved,
+        correctRate: summary.correctRate,
+        studyStreak: summary.streak
       });
     } catch (e) {
       console.error('계산된 정보 불러오기 실패:', e);
     }
   }, [])
-  
-  // 연속 학습 일수 계산
-  const calculateStudyStreak = (history) => {
-    if (!history || history.length === 0) return 0;
-    
-    // 날짜별로 학습 여부 확인
-    const studyDates = new Set();
-    history.forEach(record => {
-      if (record.date) {
-        const date = record.date.split(' ')[0];
-        studyDates.add(date);
-      }
-    });
-    
-    // 오늘부터 역순으로 연속 일수 계산
-    let streak = 0;
-    const today = new Date();
-    
-    for (let i = 0; i < 365; i++) {
-      const checkDate = new Date(today);
-      checkDate.setDate(today.getDate() - i);
-      const dateStr = checkDate.toISOString().split('T')[0];
-      
-      if (studyDates.has(dateStr)) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-    
-    return streak;
-  }
   
   // 최근 활동 가져오기
   const loadRecentActivities = useCallback(() => {
