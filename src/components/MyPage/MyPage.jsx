@@ -1,14 +1,24 @@
 import React from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
+import { Icon } from '@iconify/react';
 import '../../styles/mypage.css';
+
+const TABS = [
+  { path: '/mypage',                  label: '대시보드', icon: 'lucide:layout-dashboard', exact: true },
+  { path: '/mypage/study-anal',       label: '학습 분석', icon: 'lucide:bar-chart-2' },
+  { path: '/mypage/wrong-note',       label: '오답 노트', icon: 'lucide:notebook-pen' },
+  { path: '/mypage/achievement',      label: '성취도',   icon: 'lucide:trophy' },
+  { path: '/mypage/settings',         label: '설정',     icon: 'lucide:settings' },
+  { path: '/mypage/job-recommendation', label: '직무 추천', icon: 'lucide:briefcase' },
+];
 
 const MyPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
-    const isActive = (path) => {
-        if (path === '/mypage') return location.pathname === '/mypage' || location.pathname === '/mypage/';
-        return location.pathname.startsWith(path);
+    const isActive = (tab) => {
+        if (tab.exact) return location.pathname === '/mypage' || location.pathname === '/mypage/';
+        return location.pathname.startsWith(tab.path);
     };
 
     return (
@@ -16,7 +26,6 @@ const MyPage = () => {
             <header className="mypage-header">
                 <div className="mypage-header-inner">
                     <button className="mypage-btn-back" aria-label="뒤로가기" onClick={() => navigate(-1)}>← Back</button>
-
                     <div className="mypage-brand">
                         <div className="mypage-brand-icon">📘</div>
                         <h1 className="mypage-brand-title">마이페이지</h1>
@@ -26,21 +35,28 @@ const MyPage = () => {
             </header>
 
             <div className="mypage-container">
-                {/*상단 탭 메뉴*/}
-                <nav className='selectTab'>
-                    <button type="button" className={isActive('/mypage') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage')}>대시보드</button>
-                    <button type="button" className={isActive('/mypage/study-anal') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage/study-anal')}>학습 분석</button>
-                    <button type="button" className={isActive('/mypage/wrong-note') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage/wrong-note')}>오답 노트</button>
-                    <button type="button" className={isActive('/mypage/achievement') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage/achievement')}>성취도</button>
-                    <button type="button" className={isActive('/mypage/settings') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage/settings')}>설정</button>
+                <nav className="selectTab">
+                    {TABS.map((tab) => (
+                        <button
+                            key={tab.path}
+                            type="button"
+                            className={isActive(tab) ? 'tab-btn active' : 'tab-btn'}
+                            onClick={() => navigate(tab.path)}
+                        >
+                            <span className="tab-icon">
+                                <Icon icon={tab.icon} width={18} height={18} />
+                            </span>
+                            <span className="tab-label">{tab.label}</span>
+                        </button>
+                    ))}
                 </nav>
 
-                {/*하위 페이지 컨텐츠가 여기에 로드됨 */}
-                <div className='mypage-content'>
+                <div className="mypage-content">
                     <Outlet />
                 </div>
             </div>
         </>
     );
-}
+};
+
 export default MyPage;

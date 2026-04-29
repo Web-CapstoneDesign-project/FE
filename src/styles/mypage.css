@@ -12,33 +12,79 @@
 
 .selectTab {
     display: flex;
-    gap: 20px;
+    gap: 4px;
     margin: 20px 0px;
     font-size: 14px;
     border-bottom: 1px solid var(--header-border);
+    overflow-x: auto;
+    scrollbar-width: none;
 }
+.selectTab::-webkit-scrollbar { display: none; }
+
+/* 탭 버튼: 아이콘+텍스트 레이어 구조 */
 .selectTab .tab-btn {
     appearance: none;
     -webkit-appearance: none;
     background: transparent;
     border: none;
-    padding: 8px 4px;
-    padding-bottom: 8px;
-    color: var(--text-secondary);
+    padding: 8px 12px;
+    padding-bottom: 10px;
+    color: var(--text-muted);
     cursor: pointer;
-    transition: color 0.2s, border-color 0.2s;
     border-bottom: 2px solid transparent;
     font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    position: relative;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+/* 아이콘: 기본 표시 */
+.selectTab .tab-btn .tab-icon {
+    display: flex;
+    align-items: center;
+    transition: opacity var(--transition-fast), transform var(--transition-fast);
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* 텍스트: 기본 숨김 (너비 0 + opacity 0) */
+.selectTab .tab-btn .tab-label {
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-width var(--transition-base), opacity var(--transition-fast);
+}
+
+/* hover: 아이콘 사라지고 텍스트 등장 */
+.selectTab .tab-btn:hover .tab-icon {
+    opacity: 0;
+    transform: scale(0.6);
+}
+.selectTab .tab-btn:hover .tab-label {
+    max-width: 80px;
+    opacity: 1;
 }
 .selectTab .tab-btn:hover {
     color: var(--text-primary);
 }
-.selectTab .tab-btn:focus {
-    outline: none;
+
+/* active(선택된 탭): 텍스트 항상 표시 */
+.selectTab .tab-btn.active .tab-icon {
+    opacity: 0;
+    transform: scale(0.6);
+    max-width: 0;
+    overflow: hidden;
+}
+.selectTab .tab-btn.active .tab-label {
+    max-width: 80px;
+    opacity: 1;
 }
 .selectTab .tab-btn.active {
-    color: #808080;
-    border-bottom-color: #808080;
+    color: var(--accent);
+    border-bottom-color: var(--accent);
     font-weight: 700;
 }
 
