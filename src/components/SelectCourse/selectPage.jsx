@@ -9,6 +9,7 @@
 // - 접근성: 키보드 Enter로 시작, 버튼에 role/aria 명시 일부 적용
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Icon } from "@iconify/react";
 import {
   listSubjects,
   startSession,
@@ -56,6 +57,12 @@ import "../../styles/select.css";
  * onStart(optional): (payload) => void
  *  payload = { subject, difficulty, mode, studyTimeMin }
  */
+const SUBJECT_ICONS = {
+  OS: 'lucide:cpu',
+  DS: 'lucide:git-branch',
+  DB: 'lucide:database',
+};
+
 const FALLBACK_SUBJECTS = [
   { code: "OS", name: "운영체제" },
   { code: "DS", name: "자료구조" },
@@ -209,7 +216,8 @@ export default function SelectPage({ onStart, ...props }) {
 
           {error && (
             <div className="auth-alert error" role="alert" style={{ marginBottom: 12 }}>
-              {error}
+              <Icon icon="lucide:alert-circle" width={15} height={15} />
+              <span>{error}</span>
             </div>
           )}
 
@@ -224,11 +232,17 @@ export default function SelectPage({ onStart, ...props }) {
                   active={subject === item.code}
                   color={SUBJECT_COLORS[item.code] || "blue"}
                   title={item.name}
+                  icon={SUBJECT_ICONS[item.code] || 'lucide:book'}
                   onClick={() => setSubject(item.code)}
                 />
               ))}
             </div>
-            {subjectsLoading && <div style={{ marginTop: 10 }}>과목 불러오는 중...</div>}
+            {subjectsLoading && (
+              <div className="loading-hint">
+                <Icon icon="lucide:loader-circle" className="spin" width={14} height={14} />
+                과목 불러오는 중…
+              </div>
+            )}
           </div>
 
           <div className="block">
@@ -236,25 +250,10 @@ export default function SelectPage({ onStart, ...props }) {
               <h3 className="block-title">난이도 선택</h3>
             </div>
             <div className="pill-grid">
-                <Pill
-                  active={difficulty === "초급"}
-                  onClick={() => setDifficulty("초급")}
-                  title="초급"
-                  desc="기본 개념 중심"
-                />
-                <Pill
-                  active={difficulty === "중급"}
-                  onClick={() => setDifficulty("중급")}
-                  title="중급"
-                  desc="응용 문제 포함"
-                />
-                <Pill
-                  active={difficulty === "고급"}
-                  onClick={() => setDifficulty("고급")}
-                  title="고급"
-                  desc="심화 문제 중심"
-                />
-              </div>
+              <Pill active={difficulty === "초급"} onClick={() => setDifficulty("초급")} title="초급" desc="기본 개념 중심" icon="lucide:sprout" />
+              <Pill active={difficulty === "중급"} onClick={() => setDifficulty("중급")} title="중급" desc="응용 문제 포함" icon="lucide:flame" />
+              <Pill active={difficulty === "고급"} onClick={() => setDifficulty("고급")} title="고급" desc="심화 문제 중심" icon="lucide:crown" />
+            </div>
           </div>
 
           <div className="block">
@@ -262,20 +261,9 @@ export default function SelectPage({ onStart, ...props }) {
               <h3 className="block-title">학습 모드</h3>
             </div>
             <div className="mode-grid">
-                <ModeCard
-                  active={mode === "quiz"}
-        
-                  title="퀴즈 모드"
-                  desc="정답 즉시 확인"
-                  onClick={() => setMode("quiz")}
-                />
-                <ModeCard
-                  active={mode === "exam"}
-                  title="시험 모드"
-                  desc="전체 완료 후 채점"
-                  onClick={() => setMode("exam")}
-                />
-              </div>
+              <ModeCard active={mode === "quiz"} title="퀴즈 모드" desc="정답 즉시 확인" icon="lucide:zap" onClick={() => setMode("quiz")} />
+              <ModeCard active={mode === "exam"} title="시험 모드" desc="전체 완료 후 채점" icon="lucide:scroll" onClick={() => setMode("exam")} />
+            </div>
           </div>
 
           <div className="block">
@@ -283,34 +271,41 @@ export default function SelectPage({ onStart, ...props }) {
               <h3 className="block-title">학습 시간 설정</h3>
             </div>
             <div className="time-box">
-                <div className="time-row">
-                  <span className="time-label">학습 시간</span>
-                  <span className="time-value">{studyTime}분</span>
-                </div>
-                <input
-                  type="range"
-                  min={10}
-                  max={60}
-                  step={5}
-                  value={studyTime}
-                  onChange={(e) => setStudyTime(e.target.value)}
-                  className="time-range"
-                />
-                <div className="time-minmax">
-                  <span>10분</span>
-                  <span>60분</span>
-                </div>
+              <div className="time-row">
+                <span className="time-label">
+                  <Icon icon="lucide:timer" width={15} height={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                  학습 시간
+                </span>
+                <span className="time-value">{studyTime}분</span>
               </div>
+              <input
+                type="range"
+                min={10}
+                max={60}
+                step={5}
+                value={studyTime}
+                onChange={(e) => setStudyTime(e.target.value)}
+                className="time-range"
+                style={{ '--fill': `${((Number(studyTime) - 10) / 50) * 100}%` }}
+              />
+              <div className="time-minmax">
+                <span>10분</span>
+                <span>60분</span>
+              </div>
+            </div>
           </div>
 
           <div className="action-row">
-            <button
-              className={`btn-start ${canStart ? "on" : "off"}`}
-              disabled={!canStart}
-              onClick={handleStart}
-            >
-              ▶ 학습 시작
-            </button>
+            <div className="start-wrap" data-tooltip={!canStart ? "과목, 난이도, 모드를 모두 선택해주세요" : undefined}>
+              <button
+                className={`btn-start ${canStart ? "on" : "off"}`}
+                disabled={!canStart}
+                onClick={handleStart}
+              >
+                <Icon icon="lucide:play" width={16} height={16} />
+                학습 시작
+              </button>
+            </div>
           </div>
         </section>
       </main>
@@ -320,36 +315,49 @@ export default function SelectPage({ onStart, ...props }) {
 
 /* 서브 컴포넌트  */
 
-function SubjectCard({ active, color, title, onClick }) {
+function SubjectCard({ active, color, title, icon, onClick }) {
   return (
     <button
       className={`subject-card ${active ? "active" : ""} color-${color}`}
       onClick={onClick}
       type="button"
     >
-      <div className={`subject-icon ${color}`}>{/*아이콘 추가 가능 */}</div>
+      {active && (
+        <span className="subject-check">
+          <Icon icon="lucide:check" width={11} height={11} />
+        </span>
+      )}
+      <div className={`subject-icon ${color}`}>
+        <Icon icon={icon} width={22} height={22} />
+      </div>
       <div className="subject-title">{title}</div>
     </button>
   );
 }
 
-function Pill({ active, title, desc, onClick }) {
+function Pill({ active, title, desc, icon, onClick }) {
   return (
     <button className={`pill ${active ? "active" : ""}`} onClick={onClick} type="button">
-      <div className="pill-title">{title}</div>
+      <div className="pill-head">
+        {icon && <Icon icon={icon} width={14} height={14} className="pill-icon" />}
+        <div className="pill-title">{title}</div>
+      </div>
       <div className="pill-desc">{desc}</div>
     </button>
   );
 }
 
-function ModeCard({ active, title, desc, onClick, highlight = false }) {
+function ModeCard({ active, title, desc, icon, onClick, highlight = false }) {
   return (
     <button
       className={`mode-card ${active ? "active" : ""} ${highlight ? "highlight" : ""}`}
       onClick={onClick}
       type="button"
     >
-      <div className="mode-title">{title}</div>
+      <div className="mode-head">
+        {icon && <Icon icon={icon} width={15} height={15} className="mode-icon" />}
+        <div className="mode-title">{title}</div>
+      </div>
       <div className="mode-desc">{desc}</div>
     </button>
   );
