@@ -2,13 +2,151 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── 전역 기반 ─────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
 body {
   margin: 0;
-  /* 테마 변수를 사용하여 다크 라이트 전역으로 적용되도록 함 */
-  background-color: var(--bg-primary, #f8f8f8);
+  background-color: var(--bg-primary, #111);
   width: 100%;
   min-height: 100vh;
-  color: var(--text-secondary, #374151);
-
+  color: var(--text-secondary, #e5e7eb);
   font-family: sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 커스텀 스크롤바 */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--card-border, rgba(255,255,255,0.2));
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted, #9ca3af); }
+
+/* 전역 포커스 링 */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 2px #9aa4ff);
+}
+
+/* ── 페이지 진입 애니메이션 ────────────────────────── */
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-enter {
+  animation: pageEnter var(--transition-slow, 400ms cubic-bezier(0.4,0,0.2,1)) both;
+}
+
+/* stagger 자식 요소 순차 등장 */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.stagger-item {
+  animation: fadeInUp var(--transition-base, 250ms) both;
+}
+.stagger-item:nth-child(1)  { animation-delay: 0ms; }
+.stagger-item:nth-child(2)  { animation-delay: 50ms; }
+.stagger-item:nth-child(3)  { animation-delay: 100ms; }
+.stagger-item:nth-child(4)  { animation-delay: 150ms; }
+.stagger-item:nth-child(5)  { animation-delay: 200ms; }
+.stagger-item:nth-child(6)  { animation-delay: 250ms; }
+.stagger-item:nth-child(n+7){ animation-delay: 300ms; }
+
+/* 접근성: 애니메이션 줄이기 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ── 공통 카드 ─────────────────────────────────────── */
+.card {
+  background: var(--card-bg-from, #1a1a1a);
+  border: 1px solid var(--card-border, rgba(255,255,255,0.12));
+  border-radius: var(--radius-md, 12px);
+  padding: 20px;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md, 0 8px 24px rgba(0,0,0,0.3));
+}
+
+/* ── 공통 버튼 ─────────────────────────────────────── */
+.btn-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 8px);
+  padding: 10px 18px;
+  font-weight: 700;
+  font-size: var(--text-sm, 0.875rem);
+  cursor: pointer;
+  transition: background var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
+  white-space: nowrap;
+}
+.btn-base:active  { transform: translateY(1px); }
+.btn-base:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+
+.btn-accent {
+  background: var(--accent, #9aa4ff);
+  color: #fff;
+  border-color: var(--accent, #9aa4ff);
+}
+.btn-accent:hover { opacity: 0.86; }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary, #e5e7eb);
+  border-color: var(--btn-border, rgba(255,255,255,0.2));
+}
+.btn-ghost:hover { background: var(--btn-hover-bg, #3a3a3a); }
+
+.btn-muted {
+  background: var(--btn-bg, #2a2a2a);
+  color: var(--text-secondary, #e5e7eb);
+  border-color: var(--btn-border, rgba(255,255,255,0.2));
+}
+.btn-muted:hover { background: var(--btn-hover-bg, #3a3a3a); }
+
+/* ── 공통 배지/태그 ────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+  background: var(--accent-muted, rgba(154,164,255,0.15));
+  color: var(--accent, #9aa4ff);
+  border: 1px solid var(--accent-hover, rgba(154,164,255,0.25));
+}
+
+/* ── 공통 빈 상태 ──────────────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px;
+  color: var(--text-muted, #9ca3af);
+  text-align: center;
+}
+.empty-state-icon {
+  font-size: 48px;
+  opacity: 0.5;
+}
+.empty-state-title {
+  font-size: var(--text-base, 1rem);
+  font-weight: 600;
+  color: var(--text-tertiary, #cbd5e1);
+  margin: 0;
+}
+.empty-state-desc {
+  font-size: var(--text-sm, 0.875rem);
+  margin: 0;
 }
