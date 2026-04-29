@@ -1,10 +1,13 @@
-/* 로그인 회원가입 */
+/* 로그인 / 회원가입 */
 .auth-root {
   min-height: calc(100vh - 64px);
   display: grid;
   place-items: center;
   background: var(--bg-primary);
   color: var(--text-secondary);
+  /* 배경 subtle grid 패턴 */
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, var(--accent-muted), transparent);
 }
 
 .auth-card {
@@ -21,6 +24,9 @@
 .auth-header p  { margin: 0 0 14px 0; color: var(--text-tertiary); }
 
 .auth-alert.error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
   color: #f87171;
@@ -28,6 +34,11 @@
   padding: 10px 12px;
   margin-bottom: 12px;
   font-size: var(--text-sm);
+  animation: slideDown 0.2s ease both;
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .auth-form  { display: grid; gap: 10px; margin-bottom: 12px; }
@@ -95,6 +106,71 @@
 .link { color: var(--accent); text-decoration: underline; font-weight: 700; }
 
 .auth-secondary-actions { display: flex; justify-content: center; margin-top: 8px; }
+
+/* 브랜드 로고 */
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.auth-brand-icon { font-size: 22px; }
+.auth-brand-name { font-size: var(--text-lg); font-weight: 800; color: var(--text-primary); letter-spacing: -0.5px; }
+
+/* 인풋 아이콘 래퍼 */
+.auth-field { display: grid; gap: 5px; }
+.auth-input-wrap { position: relative; display: flex; align-items: center; }
+.auth-input-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.auth-input.has-icon  { padding-left: 36px; }
+.auth-input.has-suffix { padding-right: 40px; }
+
+/* 눈 아이콘 버튼 */
+.auth-eye-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+.auth-eye-btn:hover { color: var(--text-primary); }
+
+/* 제출 버튼 */
+.auth-submit-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: var(--text-base);
+  cursor: pointer;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  margin-top: 4px;
+}
+.auth-submit-btn:hover   { opacity: 0.88; }
+.auth-submit-btn:active  { transform: translateY(1px); }
+.auth-submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 로딩 스피너 */
+@keyframes spin { to { transform: rotate(360deg); } }
+.auth-spinner { animation: spin 0.8s linear infinite; }
 
 /* Responsive */
 @media (max-width: 599px) {
