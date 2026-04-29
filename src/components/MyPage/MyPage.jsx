@@ -31,7 +31,7 @@ const MyPage = () => {
                     <button type="button" className={isActive('/mypage') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage')}>대시보드</button>
                     <button type="button" className={isActive('/mypage/study-anal') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage/study-anal')}>학습 분석</button>
                     <button type="button" className={isActive('/mypage/wrong-note') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage/wrong-note')}>오답 노트</button>
-                    <button type="button" className={isActive('/mypage/achievment') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage/achievment')}>성취도</button>
+                    <button type="button" className={isActive('/mypage/achievement') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage/achievement')}>성취도</button>
                     <button type="button" className={isActive('/mypage/settings') ? 'tab-btn active' : 'tab-btn'} onClick={() => navigate('/mypage/settings')}>설정</button>
                 </nav>
 

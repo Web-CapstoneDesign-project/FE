@@ -38,7 +38,7 @@ function App() {
             <Route index element={<SummaryContent/>}/>
             <Route path="study-anal" element={<StudyAnal/>}/>
             <Route path="wrong-note" element={<ReviewNote/>}/>
-            <Route path="achievment" element={<Achievment/>}/>
+            <Route path="achievement" element={<Achievment/>}/>
             <Route path="settings" element={<Settings/>}/>
             <Route path="job-recommendation" element={<JobRecommendation/>}/>
           </Route>
