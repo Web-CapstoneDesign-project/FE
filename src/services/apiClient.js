@@ -1,4 +1,4 @@
-const DEFAULT_API_BASE_URL = import.meta.env.DEV ? '' : 'http://localhost:8080';
+const DEFAULT_API_BASE_URL = import.meta.env.DEV ? '' : 'https://be-fyho.onrender.com';
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/$/, '');
 
 const ACCESS_TOKEN_KEY = 'studyapp_access_token';
