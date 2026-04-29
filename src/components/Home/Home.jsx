@@ -1,38 +1,44 @@
-// 홈 대시보드 컴포넌트
-// - 책임: 인사말, 간단 통계, 주요 액션 카드(빠른 시작/추천/이어서 학습), 최근 활동
-// - 인증: localAuth.getUser()로 서버 우선 사용자 조회 후 인사말 표시
-// - 추후 연동: 통계/최근활동은 백엔드 API 연동 예정
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Icon } from '@iconify/react';
 import { useTheme } from '../../contexts/ThemeContext';
 import * as localAuth from '../../services/localAuth';
 import { readStudyHistory, SUBJECT_LABELS, summarizeStudyHistory } from '../../services/studyHistory';
+import { formatRelativeTime } from '../../utils/format';
 import cslogo from '../../assets/cslogo.svg';
 import '../../styles/home.css';
 
+function useCountUp(target, duration = 900) {
+  const [value, setValue] = useState(0);
+  const raf = useRef(null);
 
+  useEffect(() => {
+    if (target === 0) { setValue(0); return; }
+    const start = performance.now();
+    const tick = (now) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(eased * target));
+      if (progress < 1) raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf.current);
+  }, [target, duration]);
+
+  return value;
+}
 
 export default function Home() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-
-  // ============================================
-  // 사용자 로그인 상태 관리
-  // ============================================
-  // 로그인 토글(데모용). 실제 앱에서는 전역 상태/세션 검사로 관리 권장
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
-  // 인사말 표시용 사용자 이름. 기본값은 "사용자"
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState('사용자');
-  
-  // 실제 통계 데이터
-  const [statsData, setStatsData] = useState({
-    todayProblems: 0,
-    correctRate: 0,
-    studyStreak: 0
-  });
-  
-  // 실제 최근 활동 데이터
+  const [statsData, setStatsData] = useState({ todayProblems: 0, correctRate: 0, studyStreak: 0 });
   const [recentActivities, setRecentActivities] = useState([]);
+
+  const todayProblems = useCountUp(statsData.todayProblems);
+  const correctRate   = useCountUp(statsData.correctRate);
+  const studyStreak   = useCountUp(statsData.studyStreak);
 
   const fetchUser = useCallback(async () => {
     try {
@@ -44,150 +50,60 @@ export default function Home() {
         setUserName('사용자');
         setIsLoggedIn(false);
       }
-    } catch (e) {
-      console.error('사용자 불러오기 실패:', e);
-      setUserName('사용자');
+    } catch {
       setIsLoggedIn(false);
     }
   }, []);
 
-  const calculateStats = useCallback(() => {
+  const loadData = useCallback(() => {
     try {
-      const studyHistory = readStudyHistory();
-      const summary = summarizeStudyHistory(studyHistory);
-      
+      const history = readStudyHistory();
+      const summary = summarizeStudyHistory(history);
       setStatsData({
-        todayProblems: summary.todaySolved,
-        correctRate: summary.correctRate,
-        studyStreak: summary.streak
+        todayProblems: summary.todaySolved   ?? 0,
+        correctRate:   summary.correctRate   ?? 0,
+        studyStreak:   summary.streak        ?? 0,
       });
-    } catch (e) {
-      console.error('계산된 정보 불러오기 실패:', e);
-    }
-  }, [])
-  
-  // 최근 활동 가져오기
-  const loadRecentActivities = useCallback(() => {
-    try {
-      const studyHistory = readStudyHistory();
-      
-      // 최근 5개 활동만 표시
-      const recent = studyHistory
-        .slice(0, 5)
-        .map((record, index) => {
-          const colors = ['green', 'blue', 'purple', 'orange', 'pink'];
-          
-          return {
-            id: index,
-            subject: SUBJECT_LABELS[record.subject] || record.subjectLabel || record.subject,
-            difficulty: record.difficulty || '중급',
-            problemCount: record.total || 0,
-            timestamp: formatTimestamp(record.date),
-            color: colors[index % colors.length]
-          };
-        });
-
-      setRecentActivities(recent);
-    } catch (e) {
-      console.error('최근 활동 불러오기 실패패:', e);
-    }
-  }, [])
+      const colors = ['green', 'blue', 'purple', 'orange', 'pink'];
+      setRecentActivities(
+        history.slice(0, 5).map((r, i) => ({
+          id: i,
+          subject:      SUBJECT_LABELS[r.subject] || r.subjectLabel || r.subject,
+          difficulty:   r.difficulty || '중급',
+          problemCount: r.total || 0,
+          timestamp:    formatRelativeTime(r.date),
+          color:        colors[i % colors.length],
+        }))
+      );
+    } catch { /* silent */ }
+  }, []);
 
   useEffect(() => {
-    const loadData = () => {
-      calculateStats()
-      loadRecentActivities()
-    }
-
-    fetchUser()
-    loadData()
-
-    const handleFocus = () => {
-      loadData()
-      fetchUser()
-    }
-
-    const handleUserUpdated = () => {
-      fetchUser()
-    }
-
-    window.addEventListener('focus', handleFocus)
-    window.addEventListener('user-updated', handleUserUpdated)
-    const interval = setInterval(loadData, 5000)
-
+    fetchUser();
+    loadData();
+    const onFocus = () => { loadData(); fetchUser(); };
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('user-updated', fetchUser);
+    const timer = setInterval(loadData, 5000);
     return () => {
-      window.removeEventListener('focus', handleFocus)
-      window.removeEventListener('user-updated', handleUserUpdated)
-      clearInterval(interval)
-    }
-  }, [calculateStats, loadRecentActivities, fetchUser])
-  
-  // 타임스탬프 포맷팅
-  const formatTimestamp = (dateStr) => {
-    if (!dateStr) return '최근';
-    
-    try {
-      const date = new Date(dateStr);
-      const now = new Date();
-      const diff = Math.floor((now - date) / 1000); // 초 단위
-      
-      if (diff < 60) return '방금 전';
-      if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
-      if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
-      if (diff < 604800) return `${Math.floor(diff / 86400)}일 전`;
-      
-      return date.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
-    } catch {
-      return '최근';
-    }
-  }
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('user-updated', fetchUser);
+      clearInterval(timer);
+    };
+  }, [fetchUser, loadData]);
 
-  // ============================================
-  // 이벤트 핸들러
-  // ============================================
-  
-  // 빠른 시작: 과목 선택 페이지로 이동
-  const handleQuickStart = () => {
-    navigate('/select-course');
-  };
-
-  // 오늘 추천: AI 추천 학습 페이지로 이동
-  const handleTodayRecommend = () => {
-    navigate('/select-recommend');
-  };
-
-  // 이어서 학습: 마지막 학습 이어하기
-  const handleContinueStudy = () => {
-    navigate('/continue-study');
-  };
-
-  // 마이페이지 이동
-  const handleMyPage = () => {
-    navigate('/mypage');
-  };
-
-  // 로그인/로그아웃 처리
   const handleAuthToggle = async () => {
     if (isLoggedIn) {
       await localAuth.logout();
       setIsLoggedIn(false);
-      setUserName('사용자');
       navigate('/auth/login');
     } else {
-      // 로그인 페이지로 이동
       navigate('/auth/login');
     }
   };
 
-  // 최근 활동 항목 클릭
-  const handleActivityClick = (activityId) => {
-  };
-
   return (
     <div className="home-container">
-      {/* ============================================ */}
-      {/* 헤더 */}
-      {/* ============================================ */}
       <header className="home-header">
         <div className="header-content">
           <div className="brand">
@@ -197,129 +113,90 @@ export default function Home() {
             <h1 className="brand-title">CSTime</h1>
           </div>
           <div className="header-actions">
-            {/* 테마 토글 버튼 */}
-            <button className="header-btn theme-toggle" onClick={toggleTheme}>
-              {theme === 'dark' ? '☀️ 라이트' : '🌙 다크'}
+            <button className="header-btn theme-toggle" onClick={toggleTheme} aria-label="테마 전환">
+              <Icon icon={theme === 'dark' ? 'lucide:sun' : 'lucide:moon'} width={16} height={16} />
+              {theme === 'dark' ? '라이트' : '다크'}
             </button>
-            
-            {/* 마이페이지 버튼 - 로그인 상태에서만 표시 */}
             {isLoggedIn && (
-              <button className="header-btn" onClick={handleMyPage}>
-                👤 마이페이지
+              <button className="header-btn" onClick={() => navigate('/mypage')}>
+                <Icon icon="lucide:user-circle" width={16} height={16} />
+                마이페이지
               </button>
             )}
-            
-            {/* 로그인/로그아웃 토글 버튼 */}
             <button className="header-btn" onClick={handleAuthToggle}>
-              {isLoggedIn ? '📋 로그아웃' : '🔐 로그인'}
+              <Icon icon={isLoggedIn ? 'lucide:log-out' : 'lucide:log-in'} width={16} height={16} />
+              {isLoggedIn ? '로그아웃' : '로그인'}
             </button>
           </div>
         </div>
       </header>
 
-      {/* ============================================ */}
-      {/* 메인 컨텐츠 */}
-      {/* ============================================ */}
-      <main className="home-main">
-        {/* 인사말 - 사용자 이름 표시 */}
+      <main className="home-main page-enter">
         <div className="greeting">
-          <h2 className="greeting-title">
-            안녕하세요, {isLoggedIn ? userName : ''}님!👋
-          </h2>
+          <h2 className="greeting-title">안녕하세요, {userName}님! 👋</h2>
           <p className="greeting-subtitle">오늘도 열심히 학습해봐요.</p>
         </div>
 
-        {/* ============================================ */}
-        {/* 통계 카드 - API 데이터 연동 필요 */}
-        {/* ============================================ */}
         <div className="stats-grid">
-          {/* 오늘 푼 문제 */}
-          <div className="stat-card">
-            <div className="stat-icon blue">ℹ️</div>
+          <div className="stat-card stagger-item">
+            <div className="stat-icon blue"><Icon icon="lucide:book-open" width={20} height={20} /></div>
             <div className="stat-content">
               <p className="stat-label">오늘 푼 문제</p>
-              {/* TODO: API에서 실시간 데이터 가져오기 */}
-              <p className="stat-value">{statsData.todayProblems}개</p>
+              <p className="stat-value">{todayProblems}<span className="stat-unit">개</span></p>
             </div>
           </div>
-          
-          {/* 정답률 */}
-          <div className="stat-card">
-            <div className="stat-icon green">✓</div>
+          <div className="stat-card stagger-item">
+            <div className="stat-icon green"><Icon icon="lucide:check-circle" width={20} height={20} /></div>
             <div className="stat-content">
               <p className="stat-label">정답률</p>
-              {/* TODO: API에서 실시간 데이터 가져오기 */}
-              <p className="stat-value">{statsData.correctRate}%</p>
+              <p className="stat-value">{correctRate}<span className="stat-unit">%</span></p>
             </div>
           </div>
-          
-          {/* 연속 학습 */}
-          <div className="stat-card">
-            <div className="stat-icon orange">🔥</div>
+          <div className="stat-card stagger-item">
+            <div className="stat-icon orange"><Icon icon="lucide:flame" width={20} height={20} /></div>
             <div className="stat-content">
-              <p className="stat-label">연속 학습</p> 
-              {/* TODO: API에서 실시간 데이터 가져오기 */}
-              <p className="stat-value">{statsData.studyStreak}일</p>
+              <p className="stat-label">연속 학습</p>
+              <p className="stat-value">{studyStreak}<span className="stat-unit">일</span></p>
             </div>
           </div>
         </div>
 
-        {/* ============================================ */}
-        {/* 액션 카드 - 라우팅 연결 */}
-        {/* ============================================ */}
         <div className="action-grid">
-          {/* 빠른 시작 - 과목 선택 페이지로 이동 */}
-          <div className="action-card green" onClick={handleQuickStart}>
-            <div className="action-icon-box green">⏱️</div>
-            <h3 className="action-title">빠른 시작</h3>
-            <p className="action-desc">최근 학습 챕터 이어하기</p>
-            <button className="action-btn">시작하기 →</button>
-          </div>
-          
-          {/* 오늘 추천 */}
-          {/* TODO: navigate('/study/recommend') 로 이동 */}
-          <div className="action-card yellow" onClick={handleTodayRecommend}>
-            <div className="action-icon-box yellow">⭐</div>
-            <h3 className="action-title">오늘 추천</h3>
-            <p className="action-desc">오늘의 맞춤 퀴즈 추천 문제</p>
-            <button className="action-btn">시작하기 →</button>
-          </div>
-          
-          {/* 이어서 학습 */}
-          {/* TODO: navigate('/study/continue') 로 이동 */}
-          <div className="action-card blue" onClick={handleContinueStudy}>
-            <div className="action-icon-box blue">🔖</div>
-            <h3 className="action-title">이어서 학습</h3>
-            <p className="action-desc">이전 학습 이어가기</p>
-            <button className="action-btn">시작하기 →</button>
-          </div>
+          {[
+            { color: 'green',  icon: 'lucide:zap',      title: '빠른 시작',   desc: '과목과 난이도를 선택하고 바로 시작',     onClick: () => navigate('/select-course') },
+            { color: 'yellow', icon: 'lucide:star',     title: '오늘 추천',   desc: '오늘의 맞춤 퀴즈 추천 문제',           onClick: () => navigate('/select-recommend') },
+            { color: 'blue',   icon: 'lucide:bookmark', title: '이어서 학습', desc: '이전에 풀던 문제를 이어서 학습',        onClick: () => navigate('/continue-study') },
+          ].map((card) => (
+            <div key={card.title} className={`action-card ${card.color}`} onClick={card.onClick} role="button" tabIndex={0}>
+              <div className={`action-icon-box ${card.color}`}>
+                <Icon icon={card.icon} width={22} height={22} />
+              </div>
+              <h3 className="action-title">{card.title}</h3>
+              <p className="action-desc">{card.desc}</p>
+              <span className="action-btn">시작하기 →</span>
+            </div>
+          ))}
         </div>
 
-        {/* ============================================ */}
-        {/* 최근 활동 - API 데이터 & 라우팅 연결 */}
-        {/* ============================================ */}
-        {/* TODO: 백엔드 API에서 최근 활동 데이터 가져오기 */}
-        {/* API: GET /api/user/recent-activities */}
         <div className="recent-activity">
           <h3 className="section-title">최근 활동</h3>
           <div className="activity-list">
-            {recentActivities.map((activity) => (
-              <div 
-                key={activity.id} 
-                className="activity-item"
-                onClick={() => handleActivityClick(activity.id)}
-                style={{ cursor: 'pointer' }}
-              >
-                <div className={`activity-dot ${activity.color}`}></div>
-                <div className="activity-content" span style={{ paddingLeft: '18px' }}>
-                  {/* TODO: 클릭 시 navigate(`/study/result/${activity.id}`) 로 이동 */}
-                  <p className="activity-title">
-                       {activity.subject} | {activity.difficulty} 문제 | {activity.problemCount}개 완료
-                  </p>
-                  <p className="activity-time">{activity.timestamp}</p>
-                </div>
+            {recentActivities.length === 0 ? (
+              <div className="activity-empty">
+                <Icon icon="lucide:inbox" width={32} height={32} />
+                <p>아직 학습 기록이 없어요. 첫 문제를 풀어볼까요?</p>
               </div>
-            ))}
+            ) : (
+              recentActivities.map((a) => (
+                <div key={a.id} className="activity-item stagger-item">
+                  <div className={`activity-dot ${a.color}`} />
+                  <div className="activity-content">
+                    <p className="activity-title">{a.subject} · {a.difficulty} · {a.problemCount}개 완료</p>
+                    <p className="activity-time">{a.timestamp}</p>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </main>

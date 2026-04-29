@@ -76,12 +76,15 @@
 }
 
 .header-btn {
-  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
   border: 1px solid var(--btn-border);
   background: var(--btn-bg);
   border-radius: 10px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
   transition: transform .08s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease;
@@ -190,6 +193,13 @@
   font-weight: 700;
   color: var(--text-primary);
   margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.stat-unit {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 2px;
 }
 
 /* 액션 그리드 - 3개 가로 배치 */
@@ -206,8 +216,22 @@
   border-radius: 16px;
   padding: 28px;
   cursor: pointer;
+  position: relative;
+  overflow: hidden;
   transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
 }
+.action-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--transition-base);
+  border-radius: 16px 16px 0 0;
+}
+.action-card:hover::before { transform: scaleX(1); }
 
 .action-card:hover {
   transform: translateY(-4px);
@@ -353,7 +377,20 @@
   font-size: 12px;
 }
 
-/* 활동 없을 때 */
+/* 빈 상태 */
+.activity-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 24px;
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 14px;
+}
+.activity-empty svg { opacity: 0.4; }
+
+/* 활동 없을 때 (legacy) */
 .activity-list:empty::after {
   content: '아직 학습 활동이 없습니다. 지금 시작해보세요!';
   display: block;
