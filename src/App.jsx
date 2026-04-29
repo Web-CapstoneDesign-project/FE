@@ -34,7 +34,7 @@ function App() {
           <Route path="/results" element={<ProtectedRoute><ResultsPage /></ProtectedRoute>} />
           <Route path="/continue-study" element={<ProtectedRoute><ContinueStudyPage /></ProtectedRoute>} />
           {/*마이페이지 중첩 라우팅 */}
-          <Route path="/mypage" element={<MyPage/>}>
+          <Route path="/mypage" element={<ProtectedRoute><MyPage/></ProtectedRoute>}>
             <Route index element={<SummaryContent/>}/>
             <Route path="study-anal" element={<StudyAnal/>}/>
             <Route path="wrong-note" element={<ReviewNote/>}/>
