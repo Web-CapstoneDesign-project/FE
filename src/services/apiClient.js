@@ -4,6 +4,35 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL)
 const ACCESS_TOKEN_KEY = 'studyapp_access_token';
 const REFRESH_TOKEN_KEY = 'studyapp_refresh_token';
 
+// JWT payload의 exp 클레임을 ms 타임스탬프로 반환. 파싱 실패 시 0 반환
+function getTokenExpiryMs(token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload.exp ? payload.exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+// 진행 중인 refresh 요청을 공유해 중복 호출 방지
+let refreshPromise = null;
+
+async function ensureFreshToken() {
+  const token = getAccessToken();
+  if (!token || !getRefreshToken()) return;
+
+  const expiresAt = getTokenExpiryMs(token);
+  const isExpiringSoon = expiresAt > 0 && expiresAt - Date.now() < 60_000;
+  if (!isExpiringSoon) return;
+
+  if (!refreshPromise) {
+    refreshPromise = refreshAccessToken().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  await refreshPromise;
+}
+
 export function getAccessToken() {
   return localStorage.getItem(ACCESS_TOKEN_KEY);
 }
@@ -67,6 +96,10 @@ async function rawRequest(path, options = {}) {
 }
 
 export async function request(path, options = {}, retry = true) {
+  if (retry && !path.startsWith('/api/auth/')) {
+    await ensureFreshToken();
+  }
+
   const token = getAccessToken();
   const headers = {
     'Content-Type': 'application/json',
