@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Icon } from '@iconify/react';
 import * as localAuth from '../../services/localAuth';
 import { getHistoryDateKey, readStudyHistory, summarizeStudyHistory } from '../../services/studyHistory';
 
@@ -62,7 +63,9 @@ const SummaryContent = () => {
             {/*인사 및 전체 정답률 탭 */}
             <section className='welcomeTab'>
                 <div className='text'>
-                    <p className="welcome">안녕하세요, {userName}님! 👏</p>
+                    <p className="welcome">
+                        안녕하세요, {userName}님! <Icon className="inline-icon" icon="lucide:sparkles" width={22} height={22} />
+                    </p>
                     <p className='sub'>오늘도 열심히 학습하고 계시네요!</p>
                 </div>
                 <div className='progress'>
@@ -75,28 +78,28 @@ const SummaryContent = () => {
             <section className='summaryTab'>
                 <div className='card'>
                     <div className='icon-box'>
-                        <div className="summary-icon" style={{ backgroundColor: '#4a74f5' }} ><div>📚</div> </div>
+                        <div className="summary-icon"><Icon icon="lucide:book-open" width={20} height={20} /></div>
                         <p>푼 문제 수</p>
                     </div>
                     <h3>{totalSolved}개</h3>
                 </div>
                 <div className='card'>
                     <div className='icon-box'>
-                        <div className="summary-icon" style={{ backgroundColor: '#10b981' }} ><div>✅</div> </div>
+                        <div className="summary-icon"><Icon icon="lucide:check-circle" width={20} height={20} /></div>
                         <p>정답 수</p>
                     </div>
                     <h3>{totalCorrect}개</h3>
                 </div>
                 <div className='card'>
                     <div className='icon-box'>
-                        <div className="summary-icon" style={{ backgroundColor: '#9333ea' }} ><div>⏱️</div> </div>
+                        <div className="summary-icon"><Icon icon="lucide:timer" width={20} height={20} /></div>
                         <p>평균 시간</p>
                     </div>
                     <h3>{averageTime > 0 ? `${averageTime}초` : '-'}</h3>
                 </div>
                 <div className='card'>
                     <div className='icon-box'>
-                        <div className="summary-icon" style={{ backgroundColor: '#f59e0b' }} ><div>🗓️</div> </div>
+                        <div className="summary-icon"><Icon icon="lucide:calendar-days" width={20} height={20} /></div>
                         <p>연속 학습</p>
                     </div>
                     <h3>{streak}일</h3>

@@ -61,10 +61,10 @@
 
 /* 컨테이너 개선: wide에서 휑하지 않게 clamp */
 .welcome-container {
-  width: 100%;
-  max-width: 1120px;
+  width: min(100% - (var(--layout-gutter) * 2), var(--layout-page-max));
+  max-width: none;
   margin: 0 auto;
-  padding: 0 clamp(16px, 2.2vw, 28px);
+  padding: 0;
 }
 
 /* ===================== Nav ===================== */
@@ -95,10 +95,10 @@
   justify-content: space-between;
 }
 
-.brand {
+.welcome-root .brand {
   font-weight: 900;
   font-size: 22px;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   cursor: pointer;
   user-select: none;
   display: inline-flex;
@@ -108,7 +108,7 @@
 }
 
 /* 브랜드 포인트: 텍스트에 아주 약한 그라디언트 */
-.brand {
+.welcome-root .brand {
   background: linear-gradient(90deg, #ffffff 0%, rgba(255,255,255,0.72) 45%, rgba(154,164,255,0.92) 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -127,7 +127,7 @@
 
 .hero-inner {
   text-align: center;
-  max-width: 920px;
+  max-width: var(--layout-narrow-max);
 }
 
 /* badge 업그레이드: border gradient 느낌 */
@@ -143,35 +143,35 @@
   padding: 7px 12px;
   font-weight: 800;
   font-size: 12px;
-  letter-spacing: .09em;
+  letter-spacing: 0.08em;
   margin-bottom: 16px;
 
-  transition: transform var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
+  transition: background-color var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
 }
 .hero-badge:hover {
-  transform: translateY(-1px);
+  background: rgba(255,255,255,0.075);
   border-color: rgba(154,164,255,0.35);
 }
 
 .hero-title {
   font-size: clamp(42px, 6.5vw, 72px);
-  font-weight: 950;
+  font-weight: 900;
   line-height: 1.06;
   margin: 0 0 18px 0;
   color: #f9fafb;
-  letter-spacing: -0.04em;
-  text-shadow: 0 0 40px rgba(154,164,255,0.3);
+  letter-spacing: 0;
+  text-shadow: none;
 }
 
 /* accent는 "색만 바꾸지 말고" 살짝 하이라이트 */
 .accent {
   color: #d5d8ff;
-  text-shadow: 0 0 28px rgba(154,164,255,0.20);
+  text-shadow: none;
 }
 
 .hero-sub {
   color: var(--muted);
-  max-width: 860px;
+  max-width: var(--layout-narrow-max);
   margin: 0 auto 28px;
   line-height: 1.75;
   font-size: clamp(15px, 1.3vw, 18px);
@@ -251,15 +251,14 @@
   user-select: none;
 
   transition:
-    transform var(--dur-1) var(--ease),
     box-shadow var(--dur-2) var(--ease),
     background-color var(--dur-2) var(--ease),
     border-color var(--dur-2) var(--ease),
     filter var(--dur-2) var(--ease);
 }
 
-.welcome-root .btn:hover { transform: translateY(-1px); }
-.welcome-root .btn:active { transform: translateY(0); }
+.welcome-root .btn:hover { filter: brightness(1.03); }
+.welcome-root .btn:active { filter: brightness(0.98); }
 
 /* 접근성: focus-visible */
 .welcome-root .btn:focus-visible {
@@ -323,12 +322,11 @@
 
 .frame-3d {
   position: relative;
-  transform-style: preserve-3d;
-  transition: transform 0.6s var(--ease);
+  transition: border-color var(--dur-2) var(--ease), box-shadow var(--dur-3) var(--ease);
 }
 
 .showcase-frame:hover .frame-3d {
-  transform: rotateY(0deg) rotateX(0deg) translateZ(20px);
+  transform: none;
 }
 
 .frame-content {
@@ -382,10 +380,10 @@
 
 .showcase-title {
   font-size: clamp(28px, 4vw, 44px);
-  font-weight: 900;
+  font-weight: 850;
   margin: 0 0 10px 0;
   color: #f9fafb;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
 }
 
 .showcase-subtitle {
@@ -409,15 +407,14 @@
   border: 1px solid rgba(255,255,255,0.12);
   border-radius: 16px;
   padding: 28px;
-  transition: all 0.4s var(--ease);
+  transition: background-color var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), box-shadow var(--dur-3) var(--ease);
   position: relative;
 }
 
 .showcase-item:hover {
   background: rgba(255,255,255,0.07);
   border-color: rgba(154,164,255,0.35);
-  transform: translateY(-6px) translateZ(10px);
-  box-shadow: 0 20px 40px rgba(154,164,255,0.2);
+  box-shadow: 0 16px 34px rgba(154,164,255,0.16);
 }
 
 .item-number {
@@ -433,7 +430,7 @@
   font-weight: 800;
   margin: 0 0 10px 0;
   color: #f9fafb;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 .showcase-item p {
@@ -462,10 +459,10 @@
 
 .stat-value {
   font-size: clamp(28px, 3.5vw, 42px);
-  font-weight: 950;
+  font-weight: 850;
   color: var(--accent);
-  letter-spacing: -0.02em;
-  text-shadow: 0 0 20px rgba(154,164,255,0.4);
+  letter-spacing: 0;
+  text-shadow: none;
 }
 
 .stat-label {
@@ -498,7 +495,6 @@
   box-shadow: var(--shadow1);
 
   transition:
-    transform var(--dur-2) var(--ease),
     border-color var(--dur-2) var(--ease),
     background-color var(--dur-2) var(--ease),
     box-shadow var(--dur-3) var(--ease);
@@ -517,7 +513,6 @@
 }
 
 .feature-card:hover {
-  transform: translateY(-4px);
   border-color: rgba(154,164,255,0.30);
   background: rgba(255,255,255,0.07);
   box-shadow: var(--shadow2);
@@ -535,7 +530,7 @@
 .feature-card h3 {
   margin: 0 0 8px 0;
   font-size: 16px;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .feature-card p {
@@ -593,7 +588,10 @@
 
 /* Wide desktop: 살짝 넓혀주되 힑함 방지 */
 @media (min-width: 1440px) {
-  .welcome-container { max-width: 1200px; }
+  .welcome-container {
+    width: min(100% - (var(--layout-gutter) * 2), var(--layout-page-max));
+    max-width: none;
+  }
 }
 
 /* ===================== Reduced motion ===================== */
@@ -745,6 +743,132 @@
   }
 }
 
+/* Capstone visual refresh */
+.welcome-root {
+  --bg: var(--bg-primary);
+  --surface: color-mix(in srgb, var(--card-bg-from) 88%, transparent);
+  --surface2: color-mix(in srgb, var(--accent) 5%, var(--card-bg-from));
+  --border: var(--card-border);
+  --border2: var(--btn-hover-border);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --muted2: var(--text-tertiary);
+  --accent: var(--brand-green);
+  --accent2: var(--accent-muted);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 340px),
+    var(--bg-primary);
+}
+
+.welcome-root::before,
+.glow,
+.bg-gradient {
+  display: none;
+}
+
+.welcome-nav {
+  background: var(--header-bg);
+  border-bottom-color: var(--header-border);
+  backdrop-filter: saturate(180%) blur(14px);
+}
+
+.welcome-root .brand {
+  color: var(--text-primary);
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+}
+
+.welcome-root .brand svg,
+.hero-title svg,
+.feature-icon svg {
+  color: var(--accent);
+}
+
+.hero-title {
+  color: var(--text-primary);
+  text-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.hero-badge,
+.feature-card,
+.showcase-item,
+.frame-content {
+  background: linear-gradient(180deg, var(--card-bg-from), var(--card-bg-to));
+  border-color: var(--card-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.hero-badge {
+  color: var(--accent);
+  background: var(--accent-muted);
+}
+
+.welcome-root .btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 14px 32px var(--accent-muted);
+}
+
+.welcome-root .btn.secondary,
+.welcome-root .btn.ghost {
+  color: var(--text-primary);
+  background: var(--btn-bg);
+  border-color: var(--btn-border);
+}
+
+.welcome-root .btn:hover,
+.feature-card:hover,
+.showcase-item:hover {
+  border-color: var(--btn-hover-border);
+  box-shadow: var(--shadow-md);
+}
+
+.frame-content {
+  border-radius: var(--radius-xl);
+}
+
+.frame-content::before,
+.frame-content::after {
+  display: none;
+}
+
+.showcase-title,
+.showcase-item h3,
+.feature-card h3 {
+  color: var(--text-primary);
+}
+
+.showcase-subtitle,
+.showcase-item p,
+.feature-card p {
+  color: var(--text-secondary);
+}
+
+.stat-value,
+.item-number,
+.accent {
+  color: var(--accent);
+  text-shadow: none;
+}
+
+.feature-icon {
+  color: var(--accent);
+}
+
+@keyframes btnPulse {
+  0%, 100% {
+    box-shadow: 0 14px 32px var(--accent-muted), 0 0 0 0 rgba(22, 131, 94, 0);
+  }
+  50% {
+    box-shadow: 0 14px 36px var(--accent-muted), 0 0 0 8px rgba(22, 131, 94, 0.1);
+  }
+}
+
 /* 강화된 아이리스 - 버튼이 빛나며 확장 후 흡입 */
 .suck-iris {
   position: fixed;
@@ -793,7 +917,7 @@
 }
 
 /* brand를 button으로 변경 */
-.brand {
+.welcome-root .brand {
   background: none;
   border: 0;
   padding: 0;

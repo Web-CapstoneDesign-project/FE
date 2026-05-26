@@ -1,30 +1,29 @@
-/* Home Page 스타일 */
-@import './theme.css';
-
+﻿/* Home Page ?ㅽ???*/
 .home-container {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(1200px 600px at 10% 10%, var(--bg-gradient-1), rgba(255, 255, 255, 0) 60%),
-              radial-gradient(1000px 500px at 90% 0%, var(--bg-gradient-2), rgba(255, 255, 255, 0) 60%),
-              var(--bg-primary);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 280px),
+    var(--bg-primary);
   color: var(--text-secondary);
   transition: background 0.3s ease, color 0.3s ease;
 }
 
-/* 헤더 */
+/* ?ㅻ뜑 */
 .home-header {
   position: sticky;
   top: 0;
-  backdrop-filter: saturate(180%) blur(8px);
+  backdrop-filter: saturate(180%) blur(14px);
   background: var(--header-bg);
   border-bottom: 1px solid var(--header-border);
   z-index: 10;
-  padding: 0 24px;
+  padding: 0;
 }
 
 .header-content {
-  max-width: 1200px;
+  width: min(100% - (var(--layout-gutter) * 2), var(--layout-page-max));
+  max-width: none;
   margin: 0 auto;
   height: 64px;
   display: flex;
@@ -46,8 +45,8 @@
 .brand-icon {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  background: #505050;
+  border-radius: 14px;
+  background: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -55,11 +54,11 @@
 }
 
 .brand-icon .cslogo {
-  width: 100%;
-  height: 100%;
+  width: 72%;
+  height: 72%;
   display: block;
   object-fit: contain;
-  background-color: white;
+  background-color: transparent;
 }
 
 .brand-title {
@@ -82,7 +81,7 @@
   padding: 8px 14px;
   border: 1px solid var(--btn-border);
   background: var(--btn-bg);
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   font-size: 14px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -91,19 +90,19 @@
 }
 
 .header-btn:hover {
-  transform: translateY(-1px);
   background: var(--btn-hover-bg);
   border-color: var(--btn-hover-border);
 }
 
-/* 메인컨텐트 */
+/* 硫붿씤而⑦뀗??*/
 .home-main {
-  max-width: 1200px;
+  width: min(100% - (var(--layout-gutter) * 2), var(--layout-page-max));
+  max-width: none;
   margin: 0 auto;
-  padding: 48px 24px;
+  padding: clamp(28px, 5vw, 56px) 0;
 }
 
-/* 인삿말 */
+/* ?몄궭留?*/
 .greeting {
   margin-bottom: 40px;
   text-align: center;
@@ -115,6 +114,7 @@
   line-height: 1.1;
   margin: 0 0 12px 0;
   color: var(--text-primary);
+  letter-spacing: 0;
 }
 
 .greeting-subtitle {
@@ -124,7 +124,7 @@
   line-height: 1.6;
 }
 
-/* 통계 그리드 - 3개 가로 배치 */
+/* ?듦퀎 洹몃━??- 3媛?媛濡?諛곗튂 */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -135,16 +135,17 @@
 .stat-card {
   background: linear-gradient(180deg, var(--card-bg-from), var(--card-bg-to));
   border: 1px solid var(--card-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 24px;
   display: flex;
   align-items: center;
   gap: 16px;
-  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-base), box-shadow var(--transition-base), background var(--transition-base), border-color var(--transition-base);
 }
 
 .stat-card:hover {
-  transform: translateY(-2px);
+  border-color: var(--btn-hover-border);
   background: linear-gradient(180deg, var(--card-hover-bg-from), var(--card-hover-bg-to));
   box-shadow: var(--shadow-md);
 }
@@ -152,7 +153,7 @@
 .stat-icon {
   width: 56px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -202,7 +203,7 @@
   margin-left: 2px;
 }
 
-/* 액션 그리드 - 3개 가로 배치 */
+/* ?≪뀡 洹몃━??- 3媛?媛濡?諛곗튂 */
 .action-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -213,18 +214,19 @@
 .action-card {
   background: linear-gradient(180deg, var(--card-bg-from), var(--card-bg-to));
   border: 1px solid var(--card-border);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   padding: 28px;
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-base), box-shadow var(--transition-base), background var(--transition-base), border-color var(--transition-base);
 }
 .action-card::before {
   content: '';
   position: absolute;
   top: 0; left: 0; right: 0;
-  height: 3px;
+  height: 4px;
   background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
@@ -234,7 +236,6 @@
 .action-card:hover::before { transform: scaleX(1); }
 
 .action-card:hover {
-  transform: translateY(-4px);
   background: linear-gradient(180deg, var(--card-hover-bg-from), var(--card-hover-bg-to));
   box-shadow: var(--shadow-lg);
 }
@@ -242,7 +243,7 @@
 .action-icon-box {
   width: 64px;
   height: 64px;
-  border-radius: 16px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -251,18 +252,21 @@
 }
 
 .action-icon-box.green {
-  background: #707070;
-  box-shadow: 0 6px 18px rgba(112, 112, 112, 0.35);
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 14px 28px rgba(22, 131, 94, 0.18);
 }
 
 .action-icon-box.yellow {
-  background: #606060;
-  box-shadow: 0 6px 18px rgba(96, 96, 96, 0.35);
+  background: var(--brand-orange);
+  color: #fff;
+  box-shadow: 0 14px 28px rgba(255, 159, 26, 0.24);
 }
 
 .action-icon-box.blue {
-  background: #808080;
-  box-shadow: 0 6px 18px rgba(128, 128, 128, 0.35);
+  background: color-mix(in srgb, var(--accent) 56%, #3b82f6);
+  color: #fff;
+  box-shadow: 0 14px 28px rgba(22, 131, 94, 0.16);
 }
 
 .action-title {
@@ -286,7 +290,7 @@
   padding: 10px 20px;
   background: var(--btn-bg);
   border: 1px solid var(--btn-border);
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   font-size: 14px;
   font-weight: 700;
   color: var(--text-secondary);
@@ -300,12 +304,13 @@
   color: var(--text-primary);
 }
 
-/* 최근 활동 */
+/* 理쒓렐 ?쒕룞 */
 .recent-activity {
   background: linear-gradient(180deg, var(--card-bg-from), var(--card-bg-to));
   border: 1px solid var(--card-border);
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   padding: 28px;
+  box-shadow: var(--shadow-sm);
 }
 
 .section-title {
@@ -319,8 +324,12 @@
 }
 
 .section-title::before {
-  content: '📋';
-  font-size: 20px;
+  content: '';
+  width: 8px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: 0 8px 18px var(--accent-muted);
 }
 
 .activity-list {
@@ -336,12 +345,11 @@
   padding: 16px 20px;
   background: var(--bg-secondary);
   border: 1px solid var(--card-border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   transition: all 0.2s ease;
 }
 
 .activity-item:hover {
-  transform: translateX(4px);
   background: var(--card-hover-bg-from);
   border-color: var(--btn-hover-border);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -373,11 +381,15 @@
 }
 
 .activity-time::before {
-  content: '🕐';
-  font-size: 12px;
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  opacity: 0.75;
 }
 
-/* 빈 상태 */
+/* 鍮??곹깭 */
 .activity-empty {
   display: flex;
   flex-direction: column;
@@ -390,9 +402,9 @@
 }
 .activity-empty svg { opacity: 0.4; }
 
-/* 활동 없을 때 (legacy) */
+/* ?쒕룞 ?놁쓣 ??(legacy) */
 .activity-list:empty::after {
-  content: '아직 학습 활동이 없습니다. 지금 시작해보세요!';
+  content: '?꾩쭅 ?숈뒿 ?쒕룞???놁뒿?덈떎. 吏湲??쒖옉?대낫?몄슂!';
   display: block;
   text-align: center;
   padding: 40px 20px;
@@ -404,15 +416,11 @@
 /* Mobile: 0-599px */
 @media (max-width: 599px) {
   .home-main {
-    padding: 24px 16px;
+    padding-block: 24px;
   }
 
   .greeting-title {
     font-size: 24px;
-  }
-
-  .header-content {
-    padding: 0 16px;
   }
 
   .header-actions {
@@ -450,7 +458,7 @@
   }
   
   .home-main {
-    padding: 32px 24px;
+    padding-block: 32px;
   }
 }
 
@@ -465,11 +473,13 @@
 /* Desktop: 1440px+ */
 @media (min-width: 1440px) {
   .home-main {
-    max-width: 1400px;
-    padding: 56px 32px;
+    width: min(100% - (var(--layout-gutter) * 2), var(--layout-wide-max));
+    max-width: none;
+    padding-block: 56px;
   }
   
   .greeting-title {
     font-size: 48px;
   }
 }
+

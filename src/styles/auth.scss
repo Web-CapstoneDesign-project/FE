@@ -3,11 +3,11 @@
   min-height: calc(100vh - 64px);
   display: grid;
   place-items: center;
-  background: var(--bg-primary);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 320px),
+    var(--bg-primary);
   color: var(--text-secondary);
   /* 배경 subtle grid 패턴 */
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, var(--accent-muted), transparent);
 }
 
 .auth-card {
@@ -15,9 +15,9 @@
   max-width: 420px;
   background: var(--card-bg-from);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius-lg);
-  padding: 20px;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  box-shadow: var(--shadow-lg);
 }
 
 .auth-header h1 { margin: 0 0 6px 0; font-size: var(--text-xl); font-weight: 800; color: var(--text-primary); }
@@ -49,7 +49,7 @@
   background: var(--bg-primary);
   border: 1px solid var(--btn-border);
   color: var(--text-primary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   outline: none;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -80,7 +80,7 @@
 
 .btn {
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   padding: 10px 16px;
   font-weight: 700;
   cursor: pointer;
@@ -89,7 +89,7 @@
 .btn:active { transform: translateY(1px); }
 .btn.primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   border-color: var(--accent);
 }
 .btn.primary:hover { opacity: 0.88; }
@@ -115,6 +115,17 @@
   margin-bottom: 16px;
 }
 .auth-brand-icon { font-size: 22px; }
+.auth-brand-icon {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 12px 24px var(--accent-muted);
+}
 .auth-brand-name { font-size: var(--text-lg); font-weight: 800; color: var(--text-primary); letter-spacing: -0.5px; }
 
 /* 인풋 아이콘 래퍼 */
@@ -141,7 +152,7 @@
   padding: 4px;
   display: flex;
   align-items: center;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   transition: color var(--transition-fast);
 }
 .auth-eye-btn:hover { color: var(--text-primary); }
@@ -155,16 +166,17 @@
   gap: 8px;
   padding: 11px;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   font-weight: 700;
   font-size: var(--text-base);
   cursor: pointer;
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  transition: opacity var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  box-shadow: 0 14px 32px var(--accent-muted);
   margin-top: 4px;
 }
-.auth-submit-btn:hover   { opacity: 0.88; }
+.auth-submit-btn:hover   { opacity: 0.92; transform: translateY(-2px); }
 .auth-submit-btn:active  { transform: translateY(1px); }
 .auth-submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 

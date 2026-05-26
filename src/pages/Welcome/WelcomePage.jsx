@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "../../styles/welcome.css";
+import { Icon } from "@iconify/react";
+import "../../styles/welcome.scss";
 
 export default function WelcomePage() {
   const navigate = useNavigate();
@@ -34,7 +35,7 @@ export default function WelcomePage() {
       root.style.setProperty("--suck-h", `${r.height}px`);
     }
 
-    // ✅ 이중 RAF로 CSS 변수 완전 반영 보장
+    // 이중 RAF로 CSS 변수 반영 보장
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         setIsSucking(true);
@@ -59,7 +60,8 @@ export default function WelcomePage() {
         <header className="welcome-nav">
           <div className="welcome-container nav-inner">
             <button className="brand" onClick={() => navigate("/")} aria-label="홈으로 이동">
-              📘 CSTime
+              <Icon icon="lucide:book-open" width={22} height={22} />
+              CSTime
             </button>
 
             <div className="nav-actions">
@@ -84,7 +86,8 @@ export default function WelcomePage() {
           <div className="welcome-container hero-inner">
             <div className="hero-badge">Beta</div>
             <h1 className="hero-title">
-              📘 CSTime
+              <Icon className="inline-icon" icon="lucide:book-open" width={48} height={48} />
+              CSTime
             </h1>
             <p className="hero-sub">
               운영체제 · 자료구조 · 데이터베이스를 중심으로<br />
@@ -97,14 +100,16 @@ export default function WelcomePage() {
                 onClick={(e) => startSuckNavigate("/auth/signIn", e.currentTarget)}
                 aria-label="회원가입 페이지로 이동"
               >
-                ✨ 무료로 시작하기
+                <Icon icon="lucide:sparkles" width={18} height={18} />
+                무료로 시작하기
               </button>
               <button
                 className="btn xl secondary"
                 onClick={(e) => startSuckNavigate("/auth/login", e.currentTarget)}
                 aria-label="로그인 페이지로 이동"
               >
-                🔐 로그인
+                <Icon icon="lucide:lock-keyhole" width={18} height={18} />
+                로그인
               </button>
             </div>
           </div>
@@ -168,17 +173,17 @@ export default function WelcomePage() {
         <section className="welcome-features">
           <div className="welcome-container features-grid">
             <div className="feature-card">
-              <div className="feature-icon">⚡</div>
+              <div className="feature-icon"><Icon icon="lucide:zap" width={22} height={22} /></div>
               <h3>빠른 시작</h3>
               <p>로그인 후 즉시 학습을 시작하고, 진행 상황을 자동으로 저장합니다.</p>
             </div>
             <div className="feature-card">
-              <div className="feature-icon">📈</div>
+              <div className="feature-icon"><Icon icon="lucide:chart-no-axes-column-increasing" width={22} height={22} /></div>
               <h3>진행 추적</h3>
               <p>정답률과 학습 스트릭을 한눈에 확인하고 동기부여를 유지하세요.</p>
             </div>
             <div className="feature-card">
-              <div className="feature-icon">🧭</div>
+              <div className="feature-icon"><Icon icon="lucide:compass" width={22} height={22} /></div>
               <h3>맞춤 흐름</h3>
               <p>난이도에 따라 단계적으로 학습하며, 곧 모의고사 모드도 제공됩니다.</p>
             </div>

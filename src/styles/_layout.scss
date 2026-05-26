@@ -1,0 +1,43 @@
+#root {
+  min-height: 100dvh;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  width: 100%;
+  background:
+    radial-gradient(900px 520px at 8% -10%, var(--bg-gradient-1), transparent 62%),
+    radial-gradient(760px 420px at 92% 0%, var(--bg-gradient-2), transparent 60%),
+    var(--bg-primary);
+  color: var(--text-primary);
+  isolation: isolate;
+  transition: background var(--transition-base), color var(--transition-base);
+}
+
+.app-container {
+  width: min(100% - (var(--layout-gutter) * 2), var(--layout-page-max));
+  margin-inline: auto;
+}
+
+.app-container--narrow {
+  max-width: var(--layout-narrow-max);
+}
+
+.app-container--wide {
+  max-width: var(--layout-wide-max);
+}
+
+.app-stack {
+  display: grid;
+  gap: var(--layout-section-gap);
+}
+
+.app-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  min-height: var(--header-height);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-border);
+  backdrop-filter: saturate(160%) blur(14px);
+}

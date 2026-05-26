@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { getAccessToken, getRefreshToken, request } from '../services/apiClient';
 
 const ThemeContext = createContext();
 
@@ -15,12 +16,42 @@ export function ThemeProvider({ children }) {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    let mounted = true;
+
+    const syncThemeFromServer = async () => {
+      if (!getAccessToken() && !getRefreshToken()) return;
+
+      try {
+        const settings = await request('/api/users/me/settings', { method: 'GET' });
+        if (!mounted || typeof settings?.darkModeEnabled !== 'boolean') return;
+        setTheme(settings.darkModeEnabled ? 'dark' : 'light');
+      } catch {
+        // Keep the local theme if server settings are unavailable.
+      }
+    };
+
+    syncThemeFromServer();
+    window.addEventListener('studyapp:settings-updated', syncThemeFromServer);
+
+    return () => {
+      mounted = false;
+      window.removeEventListener('studyapp:settings-updated', syncThemeFromServer);
+    };
+  }, []);
+
   const toggleTheme = () => {
     setTheme(prevTheme => prevTheme === 'dark' ? 'light' : 'dark');
   };
 
+  const setThemeMode = useCallback((nextTheme) => {
+    if (nextTheme === 'dark' || nextTheme === 'light') {
+      setTheme(nextTheme);
+    }
+  }, []);
+
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, setThemeMode }}>
       {children}
     </ThemeContext.Provider>
   );

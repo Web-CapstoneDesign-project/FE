@@ -6,7 +6,7 @@ import * as localAuth from '../../services/localAuth';
 import { readStudyHistory, SUBJECT_LABELS, summarizeStudyHistory } from '../../services/studyHistory';
 import { formatRelativeTime } from '../../utils/format';
 import cslogo from '../../assets/cslogo.svg';
-import '../../styles/home.css';
+import '../../styles/home.scss';
 
 function useCountUp(target, duration = 900) {
   const [value, setValue] = useState(0);
@@ -133,7 +133,9 @@ export default function Home() {
 
       <main className="home-main page-enter">
         <div className="greeting">
-          <h2 className="greeting-title">안녕하세요, {userName}님! 👋</h2>
+          <h2 className="greeting-title">
+            안녕하세요, {userName}님! <Icon className="inline-icon" icon="lucide:sparkles" width={28} height={28} />
+          </h2>
           <p className="greeting-subtitle">오늘도 열심히 학습해봐요.</p>
         </div>
 

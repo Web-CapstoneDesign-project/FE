@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import * as localAuth from '../../services/localAuth'
-import '../../styles/auth.css'
+import '../../styles/auth.scss'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -44,7 +44,7 @@ export default function Login() {
     <div className="auth-root">
       <div className="auth-card page-enter">
         <div className="auth-brand">
-          <span className="auth-brand-icon">📘</span>
+          <span className="auth-brand-icon"><Icon icon="lucide:book-open" width={20} height={20} /></span>
           <span className="auth-brand-name">CSTime</span>
         </div>
 

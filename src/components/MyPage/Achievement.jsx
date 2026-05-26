@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react'
+import { Icon } from '@iconify/react'
 import { readStudyHistory } from '../../services/studyHistory'
-import '../../styles/mypage.css'
+import '../../styles/mypage.scss'
 
 const achievementsSample = [
-    { id: 1, title: '첫 걸음', desc: '첫 문제 풀이 완료', icon: '🥇' },
-    { id: 2, title: '연속 학습자', desc: '5일 연속 학습', icon: '🔥' },
-    { id: 3, title: '정확한 사수', desc: '정답률 90% 달성', icon: '🎯' },
-    { id: 4, title: '얼리버드', desc: '주로 오전에 학습', icon: '🕊️' },
-    { id: 5, title: '완벽주의자', desc: '한 과목 100% 정답률', icon: '⭐' },
-    { id: 6, title: '도전자', desc: '고급 문제 10개 풀이', icon: '🛡️' },
+    { id: 1, title: '첫 걸음', desc: '첫 문제 풀이 완료', icon: 'lucide:footprints' },
+    { id: 2, title: '연속 학습자', desc: '5일 연속 학습', icon: 'lucide:flame' },
+    { id: 3, title: '정확한 사수', desc: '정답률 90% 달성', icon: 'lucide:target' },
+    { id: 4, title: '얼리버드', desc: '주로 오전에 학습', icon: 'lucide:sunrise' },
+    { id: 5, title: '완벽주의자', desc: '한 과목 100% 정답률', icon: 'lucide:star' },
+    { id: 6, title: '도전자', desc: '고급 문제 10개 풀이', icon: 'lucide:shield-check' },
 ]
 
 export default function Achievement() {
@@ -177,7 +178,7 @@ export default function Achievement() {
                 } else {
                     // 모든 성취도 달성
                     nextGoal = {
-                        title: '모든 업적을 달성했습니다! 🎉',
+                        title: '모든 업적을 달성했습니다!',
                         subtitle: '축하합니다!',
                         progress: 100,
                         target: 100,
@@ -225,7 +226,7 @@ export default function Achievement() {
             <section className="achievement-cards">
                 {achievements.length > 0 ? achievements.map(a => (
                     <div key={a.id} className={`achievement-card ${a.achieved ? 'done' : ''}`}>
-                        <div className="achievement-icon">{a.icon}</div>
+                        <div className="achievement-icon"><Icon icon={a.icon} width={22} height={22} /></div>
                         <div className="achievement-body">
                             <div className="achievement-title">{a.title}</div>
                             <div className="achievement-desc">{a.desc}</div>
@@ -246,7 +247,7 @@ export default function Achievement() {
 
                 {stats.nextGoal.isCompleted ? (
                     <div style={{ textAlign: 'center', padding: '20px', fontSize: '18px', fontWeight: '600', color: '#10b981' }}>
-                        ✨ 모든 업적을 달성했습니다! ✨
+                        <Icon className="inline-icon" icon="lucide:sparkles" width={20} height={20} /> 모든 업적을 달성했습니다!
                     </div>
                 ) : (
                     <div className="progress-container">

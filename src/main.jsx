@@ -1,5 +1,4 @@
-import "./styles/reset.css";
-import "./styles/style.css";
+import "./styles/main.scss";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";

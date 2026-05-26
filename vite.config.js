@@ -13,7 +13,7 @@ export default defineConfig({
     strictPort: false, // 지정된 포트 사용 중이면 다른 포트 시도
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'https://be-fyho.onrender.com',
         changeOrigin: true,
       },
     },
