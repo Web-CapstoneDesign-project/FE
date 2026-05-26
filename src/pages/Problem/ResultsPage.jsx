@@ -3,7 +3,7 @@ import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import ResultsPageComponent from '../../components/Problem/ResultsPage';
-import '../../styles/problem.css';
+import '../../styles/problem.scss';
 
 export default function ResultsPage() {
   const location = useLocation();

@@ -17,6 +17,7 @@ import StudyAnal from "./components/MyPage/StudyAnal/StudyAnal";
 import ReviewNote from "./components/MyPage/ReviewNote/ReviewNote";
 import Settings from "./components/MyPage/Settings";
 import JobRecommendation from "./components/MyPage/JobRecommendation/JobRecommendation";
+import ProblemGenerate from "./components/MyPage/ProblemGenerate/ProblemGenerate";
 function App() {
   return (
     <BrowserRouter>
@@ -41,6 +42,7 @@ function App() {
             <Route path="achievement" element={<Achievment/>}/>
             <Route path="settings" element={<Settings/>}/>
             <Route path="job-recommendation" element={<JobRecommendation/>}/>
+            <Route path="generate-problems" element={<ProblemGenerate/>}/>
           </Route>
         </Route>
       </Routes>

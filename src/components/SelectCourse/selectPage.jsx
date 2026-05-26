@@ -11,6 +11,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import {
+  DIFFICULTY_OPTIONS,
+  MODE_OPTIONS,
+  SUBJECT_DEFINITIONS,
+  enrichSubject,
+  groupSubjects,
   listSubjects,
   startSession,
   getCurrentProblem,
@@ -18,7 +23,7 @@ import {
   toApiStudyMode,
   toApiSubjectCode,
 } from "../../services/learningSession";
-import "../../styles/select.css";
+import "../../styles/select.scss";
 
 /**
  * 데이터 연동/구조 안내 (설계 주석)
@@ -57,23 +62,7 @@ import "../../styles/select.css";
  * onStart(optional): (payload) => void
  *  payload = { subject, difficulty, mode, studyTimeMin }
  */
-const SUBJECT_ICONS = {
-  OS: 'lucide:cpu',
-  DS: 'lucide:git-branch',
-  DB: 'lucide:database',
-};
-
-const FALLBACK_SUBJECTS = [
-  { code: "OS", name: "운영체제" },
-  { code: "DS", name: "자료구조" },
-  { code: "DB", name: "데이터베이스" },
-];
-
-const SUBJECT_COLORS = {
-  OS: "blue",
-  DS: "green",
-  DB: "purple",
-};
+const FALLBACK_SUBJECTS = SUBJECT_DEFINITIONS.map(enrichSubject);
 
 export default function SelectPage({ onStart, ...props }) {
   const navigate = useNavigate();
@@ -98,7 +87,7 @@ export default function SelectPage({ onStart, ...props }) {
         if (!mounted) return;
 
         if (Array.isArray(data) && data.length > 0) {
-          setSubjects(data);
+          setSubjects(data.map(enrichSubject));
         } else {
           setSubjects(FALLBACK_SUBJECTS);
         }
@@ -120,6 +109,8 @@ export default function SelectPage({ onStart, ...props }) {
   const canStart = useMemo(() => {
     return !!subject && !!difficulty && !!mode;
   }, [subject, difficulty, mode]);
+
+  const subjectGroups = useMemo(() => Object.values(groupSubjects(subjects)), [subjects]);
 
   const handleStart = async () => {
     if (!canStart) return;
@@ -189,7 +180,7 @@ export default function SelectPage({ onStart, ...props }) {
            ← 이전으로
           </button>
           <div className="brand">
-            <div className="brand-icon">📘</div>
+            <div className="brand-icon"><Icon icon="lucide:book-open" width={20} height={20} /></div>
             <h1 className="brand-title">CSTime</h1>
           </div>
           <button className="link-home" onClick={() => navigate('/home')}>메인으로</button>
@@ -225,18 +216,23 @@ export default function SelectPage({ onStart, ...props }) {
             <div className="block-head">
               <h3 className="block-title">과목 선택</h3>
             </div>
-            <div className="card-grid">
-              {subjects.map((item) => (
-                <SubjectCard
-                  key={item.code}
-                  active={subject === item.code}
-                  color={SUBJECT_COLORS[item.code] || "blue"}
-                  title={item.name}
-                  icon={SUBJECT_ICONS[item.code] || 'lucide:book'}
-                  onClick={() => setSubject(item.code)}
-                />
-              ))}
-            </div>
+            {subjectGroups.map((group) => (
+              <div className="subject-group" key={group.groupCode}>
+                <div className="subject-group-title">{group.groupName}</div>
+                <div className="card-grid">
+                  {group.subjects.map((item) => (
+                    <SubjectCard
+                      key={item.code}
+                      active={subject === item.code}
+                      color={item.color}
+                      title={item.name}
+                      icon={item.icon}
+                      onClick={() => setSubject(item.code)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
             {subjectsLoading && (
               <div className="loading-hint">
                 <Icon icon="lucide:loader-circle" className="spin" width={14} height={14} />
@@ -250,9 +246,16 @@ export default function SelectPage({ onStart, ...props }) {
               <h3 className="block-title">난이도 선택</h3>
             </div>
             <div className="pill-grid">
-              <Pill active={difficulty === "초급"} onClick={() => setDifficulty("초급")} title="초급" desc="기본 개념 중심" icon="lucide:sprout" />
-              <Pill active={difficulty === "중급"} onClick={() => setDifficulty("중급")} title="중급" desc="응용 문제 포함" icon="lucide:flame" />
-              <Pill active={difficulty === "고급"} onClick={() => setDifficulty("고급")} title="고급" desc="심화 문제 중심" icon="lucide:crown" />
+              {DIFFICULTY_OPTIONS.map((item) => (
+                <Pill
+                  key={item.key}
+                  active={difficulty === item.key}
+                  onClick={() => setDifficulty(item.key)}
+                  title={item.label}
+                  desc={item.key === 'easy' ? '기본 개념 중심' : item.key === 'medium' ? '응용 문제 포함' : '심화 문제 중심'}
+                  icon={item.icon}
+                />
+              ))}
             </div>
           </div>
 
@@ -261,8 +264,16 @@ export default function SelectPage({ onStart, ...props }) {
               <h3 className="block-title">학습 모드</h3>
             </div>
             <div className="mode-grid">
-              <ModeCard active={mode === "quiz"} title="퀴즈 모드" desc="정답 즉시 확인" icon="lucide:zap" onClick={() => setMode("quiz")} />
-              <ModeCard active={mode === "exam"} title="시험 모드" desc="전체 완료 후 채점" icon="lucide:scroll" onClick={() => setMode("exam")} />
+              {MODE_OPTIONS.map((item) => (
+                <ModeCard
+                  key={item.key}
+                  active={mode === item.key}
+                  title={item.label}
+                  desc={item.key === 'quiz' ? '정답 즉시 확인' : '전체 완료 후 채점'}
+                  icon={item.icon}
+                  onClick={() => setMode(item.key)}
+                />
+              ))}
             </div>
           </div>
 

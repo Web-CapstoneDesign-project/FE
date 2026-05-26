@@ -89,6 +89,9 @@ async function rawRequest(path, options = {}) {
     const message = payload?.message || `HTTP ${response.status}`;
     const error = new Error(message);
     error.status = response.status;
+    error.code = payload?.code;
+    error.data = payload?.data;
+    error.payload = payload;
     throw error;
   }
 
@@ -119,7 +122,13 @@ export async function request(path, options = {}, retry = true) {
     const payload = await rawRequest(path, requestOptions);
 
     if (payload && typeof payload.success === 'boolean') {
-      if (!payload.success) throw new Error(payload.message || '요청에 실패했습니다.');
+      if (!payload.success) {
+        const error = new Error(payload.message || '요청에 실패했습니다.');
+        error.code = payload.code;
+        error.data = payload.data;
+        error.payload = payload;
+        throw error;
+      }
       return payload.data;
     }
 

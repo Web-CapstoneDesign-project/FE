@@ -1,8 +1,11 @@
 import { request } from './apiClient';
 export {
-  toApiSubjectCode, toUiSubjectCode, subjectLabel,
-  toApiDifficulty,  toUiDifficulty,
-  toApiStudyMode,   toUiStudyMode,
+  SUBJECT_DEFINITIONS,
+  DIFFICULTY_OPTIONS,
+  MODE_OPTIONS,
+  toApiSubjectCode, toUiSubjectCode, subjectLabel, enrichSubject, groupSubjects,
+  toApiDifficulty,  toUiDifficulty, toDifficultyKey,
+  toApiStudyMode,   toUiStudyMode, studyModeLabel,
 } from '../utils/mappings';
 
 export async function listSubjects() {
@@ -53,10 +56,6 @@ export async function getResumeSession() {
   });
 }
 
-function isResumeApiUnsupported(error) {
-  return [404, 405, 501].includes(Number(error?.status));
-}
-
 export async function getResumeSessionWithPolicy() {
   try {
     const session = await getResumeSession();
@@ -66,18 +65,10 @@ export async function getResumeSessionWithPolicy() {
       fallbackReason: null,
     };
   } catch (error) {
-    if (isResumeApiUnsupported(error)) {
-      return {
-        session: null,
-        source: 'local',
-        fallbackReason: 'resume-api-unavailable',
-      };
-    }
-
     return {
       session: null,
       source: 'local',
-      fallbackReason: 'resume-api-error',
+      fallbackReason: error?.status === 404 ? 'resume-api-unavailable' : 'resume-api-error',
       error,
     };
   }

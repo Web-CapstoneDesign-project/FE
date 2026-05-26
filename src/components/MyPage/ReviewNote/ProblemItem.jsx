@@ -1,4 +1,5 @@
 import React from "react";
+import { Icon } from "@iconify/react";
 import ChoiceItem from "./ChoiceItem";
 
 const ProblemItem = ({ p, index, showExplanation, toggleExplanation }) => {
@@ -7,7 +8,7 @@ const ProblemItem = ({ p, index, showExplanation, toggleExplanation }) => {
     return (
         <div className="wrong-item">
             <p className="question-meta">
-                [{p.subject} - {p.difficulty}] 문제 ID: {p.id}
+                [{p.subjectLabel || p.subject} - {p.difficulty}] 문제 ID: {p.id}
             </p>
 
             <p className="question-title">
@@ -28,7 +29,8 @@ const ProblemItem = ({ p, index, showExplanation, toggleExplanation }) => {
             </ul>
 
             <button className="explanation-toggle" onClick={() => toggleExplanation(p.id)}>
-                {isOpen ? "▲ 해설 숨기기" : "▼ 해설 보기"}
+                <Icon icon={isOpen ? "lucide:chevron-up" : "lucide:chevron-down"} width={15} height={15} />
+                {isOpen ? "해설 숨기기" : "해설 보기"}
             </button>
 
             {isOpen && <div className="explanation-content">{p.explanation}</div>}

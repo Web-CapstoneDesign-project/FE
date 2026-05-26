@@ -1,6 +1,7 @@
 import React from 'react';
+import { Icon } from '@iconify/react';
 import ResultsCard from './ResultsCard';
-import '../../styles/problem.css';
+import '../../styles/problem.scss';
 
 export default function ResultsPageComponent({ results, onRetry, onHome, theme }) {
   return (
@@ -8,7 +9,7 @@ export default function ResultsPageComponent({ results, onRetry, onHome, theme }
       <header className="problem-header">
         <div className="header-content">
           <div className="brand">
-            <div className="brand-icon">🎉</div>
+            <div className="brand-icon"><Icon icon="lucide:badge-check" width={18} height={18} /></div>
             <div className="brand-title">학습 완료!</div>
           </div>
           <button 

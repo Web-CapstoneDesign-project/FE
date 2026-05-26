@@ -1,8 +1,23 @@
 import { request } from './apiClient';
-import { toUiDifficulty, toUiSubjectCode } from './learningSession';
+import { toApiDifficulty, toApiSubjectCode, toDifficultyKey, toUiDifficulty, toUiSubjectCode } from './learningSession';
 
-export async function getWrongNotes() {
-  const data = await request('/api/wrong-notes', { method: 'GET' });
+function buildWrongNotesPath({ subject, difficulty } = {}) {
+  const params = new URLSearchParams();
+
+  if (subject && subject !== 'all') {
+    params.set('subjectCode', toApiSubjectCode(subject));
+  }
+
+  if (difficulty && difficulty !== 'all') {
+    params.set('difficulty', toApiDifficulty(difficulty));
+  }
+
+  const query = params.toString();
+  return query ? `/api/wrong-notes?${query}` : '/api/wrong-notes';
+}
+
+export async function getWrongNotes(filters = {}) {
+  const data = await request(buildWrongNotesPath(filters), { method: 'GET' });
   const problems = Array.isArray(data?.problems) ? data.problems : [];
 
   return {
@@ -11,6 +26,7 @@ export async function getWrongNotes() {
       problemId: item.problemId,
       subject: toUiSubjectCode(item.subjectCode),
       difficulty: toUiDifficulty(item.difficulty),
+      difficultyKey: toDifficultyKey(item.difficulty),
       question: item.question,
       selectedChoice: item.selectedChoice,
       correctChoice: item.correctChoice,

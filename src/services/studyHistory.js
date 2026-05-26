@@ -1,20 +1,9 @@
+import { SUBJECT_LABEL, normalizeSubjectCode, subjectLabel } from '../utils/mappings';
+
 const BE_STUDY_HISTORY_KEY = 'be_study_history';
 const LEGACY_STUDY_HISTORY_KEY = 'studyHistory';
 
-export const SUBJECT_LABELS = {
-  os: '운영체제',
-  ds: '자료구조',
-  db: '데이터베이스',
-};
-
-const SUBJECT_NORMALIZE = {
-  os: 'os',
-  OS: 'os',
-  ds: 'ds',
-  DS: 'ds',
-  db: 'db',
-  DB: 'db',
-};
+export const SUBJECT_LABELS = SUBJECT_LABEL;
 
 function toDateTimeString(date) {
   const year = date.getFullYear();
@@ -37,7 +26,7 @@ function parseHistory(raw) {
 }
 
 function normalizeSubject(subject) {
-  return SUBJECT_NORMALIZE[subject] || 'db';
+  return normalizeSubjectCode(subject);
 }
 
 function normalizeDateString(value) {
@@ -74,7 +63,7 @@ function normalizeEntry(entry) {
   return {
     ...entry,
     subject,
-    subjectLabel: SUBJECT_LABELS[subject],
+    subjectLabel: subjectLabel(subject),
     total,
     correctCount,
     wrongCount,

@@ -1,4 +1,5 @@
 import SubjectIcon from './SubjectIcon';
+import { Icon } from '@iconify/react';
 
 const SubjectAnalysis = ({ subject }) => (
     <div className="subject-analysis-card">
@@ -19,8 +20,8 @@ const SubjectAnalysis = ({ subject }) => (
 
         {/* 추천 직무 */}
         <div className="analysis-sub-section">
-            <p className="analysis-section-title" style={{ color: '#f472b6' }}>
-                <span style={{ color: '#f97316' }}>🍎</span> 추천 직무
+            <p className="analysis-section-title">
+                <Icon icon="lucide:briefcase-business" width={16} height={16} /> 추천 직무
             </p>
             <div className="pill-container">
                 {subject.recommendedJobs.map((job, i) => (
@@ -33,25 +34,42 @@ const SubjectAnalysis = ({ subject }) => (
 
         {/* 추천 이유 */}
         <div className="analysis-sub-section">
-            <p className="analysis-section-title" style={{ color: '#8b5cf6' }}>
-                <span className="icon">💡</span> 추천 이유
+            <p className="analysis-section-title">
+                <Icon icon="lucide:lightbulb" width={16} height={16} /> 추천 이유
             </p>
             <p className="analysis-section-content">{subject.reason}</p>
         </div>
 
-        {/* 추가 학습 기술 */}
-        <div className="analysis-sub-section">
-            <p className="analysis-section-title" style={{ color: '#4f46e5' }}>
-                <span style={{ color: '#6366f1' }}>🗝️</span> 추가 학습 기술
-            </p>
-            <div className="pill-container">
-                {subject.skills.map((skill, i) => (
-                    <span key={i} className="pill-skill">
-                        {skill}
-                    </span>
-                ))}
+        {/* 학습 로드맵 */}
+        {subject.roadmap && (
+            <div className="analysis-sub-section">
+                <p className="analysis-section-title">
+                    <Icon icon="lucide:map" width={16} height={16} /> 학습 로드맵
+                </p>
+                <div className="roadmap-meta">
+                    <span className="roadmap-target">목표: {subject.roadmap.targetJob}</span>
+                    <span className="roadmap-duration">예상 기간: {subject.roadmap.totalMonths}개월</span>
+                </div>
+                <div className="roadmap-steps">
+                    {subject.roadmap.steps.map((step) => (
+                        <div key={step.stepNumber} className="roadmap-step">
+                            <div className="roadmap-step-header">
+                                <span className="roadmap-step-number">STEP {step.stepNumber}</span>
+                                <span className="roadmap-step-phase">{step.phase}</span>
+                                <span className="roadmap-step-duration">{step.duration}</span>
+                            </div>
+                            <div className="pill-container" style={{ marginTop: '0.5rem' }}>
+                                {step.topics.map((topic, i) => (
+                                    <span key={i} className="pill-skill">
+                                        {topic}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
             </div>
-        </div>
+        )}
     </div>
 );
 

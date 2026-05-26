@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getResumeSessionWithPolicy, toUiDifficulty, toUiStudyMode, toUiSubjectCode } from '../../services/learningSession';
-import '../../styles/problem.css';
+import { SUBJECT_LABEL } from '../../utils/mappings';
+import '../../styles/problem.scss';
 
 // localStorage 키
 const STORAGE_KEY = 'continueStudy';
@@ -44,12 +45,6 @@ function getActiveContinueList() {
 
   return active;
 }
-
-const SUBJECT_LABEL = {
-  os: '운영체제',
-  ds: '자료구조',
-  db: '데이터베이스',
-};
 
 function mapResumeToItem(resumeData) {
   const subject = toUiSubjectCode(resumeData.subjectCode);

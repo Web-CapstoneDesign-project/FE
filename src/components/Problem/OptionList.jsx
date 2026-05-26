@@ -1,6 +1,13 @@
 import React from 'react';
 
-export default function OptionList({ options = [], selected, onSelect, showAnswer = false, correctAnswer = null }) {
+export default function OptionList({
+  options = [],
+  selected,
+  onSelect,
+  showAnswer = false,
+  correctAnswer = null,
+  disabled = false,
+}) {
   return (
     <div className="options-container">
       {options.map((option, idx) => {
@@ -20,7 +27,7 @@ export default function OptionList({ options = [], selected, onSelect, showAnswe
             type="button"
             className={optionClass}
             onClick={() => onSelect(idx)}
-            disabled={showAnswer}
+            disabled={disabled || showAnswer}
           >
             <div className="option-index">{idx + 1}</div>
             <div className="option-text">{option}</div>

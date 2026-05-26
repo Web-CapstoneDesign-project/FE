@@ -1,29 +1,24 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { getWrongNoteDetail, getWrongNotes } from "../../../services/wrongNotesApi";
+import { listSubjects } from "../../../services/learningSession";
+import { SUBJECT_DEFINITIONS, enrichSubject, subjectLabel, toDifficultyKey, toUiDifficulty } from "../../../utils/mappings";
 import SubjectFilter from "./SubjectFilter";
 import DifficultyFilter from "./DifficultyFilter";
 import ProblemItem from "./ProblemItem";
 
-import "./ReviewNote.css";
+import "./ReviewNote.scss";
 
-const SUBJECT_MAP = {
-    os: "운영체제",
-    ds: "자료구조",
-    db: "데이터베이스",
-};
-
-const REVERSE_DIFFICULTY_MAP = {
-    "초급": "easy",
-    "중급": "medium",
-    "고급": "hard",
-};
+const FALLBACK_SUBJECTS = SUBJECT_DEFINITIONS.map(enrichSubject);
 
 function normalizeApiWrongItem(summary, detail) {
-    const diffLabel = summary.difficulty || '중급';
-    const diffKey = REVERSE_DIFFICULTY_MAP[diffLabel] || 'medium';
+    const diffLabel = toUiDifficulty(summary.difficulty) || "중급";
+    const diffKey = summary.difficultyKey || toDifficultyKey(summary.difficulty) || "medium";
 
     const choiceArray = Array.isArray(detail?.choices)
-        ? detail.choices.map((choice) => (typeof choice === 'string' ? choice : choice.content || ''))
+        ? detail.choices
+            .slice()
+            .sort((a, b) => Number(a.choiceNumber || 0) - Number(b.choiceNumber || 0))
+            .map((choice) => (typeof choice === "string" ? choice : choice.content || ""))
         : [];
 
     const selectedNumber = detail?.selectedChoice ?? summary.selectedChoice;
@@ -34,14 +29,14 @@ function normalizeApiWrongItem(summary, detail) {
         problemId: summary.problemId,
         subject: summary.subject,
         subjectKey: summary.subject,
-        subjectLabel: SUBJECT_MAP[summary.subject] || summary.subject,
+        subjectLabel: subjectLabel(summary.subject),
         difficulty: diffLabel,
         difficultyKey: diffKey,
-        question: detail?.question || summary.question || '',
+        question: detail?.question || summary.question || "",
         choices: choiceArray,
-        answerIndex: typeof correctNumber === 'number' ? Math.max(0, correctNumber - 1) : -1,
-        userSelectedIndex: typeof selectedNumber === 'number' ? Math.max(0, selectedNumber - 1) : -1,
-        explanation: detail?.explanation || '',
+        answerIndex: typeof correctNumber === "number" ? Math.max(0, correctNumber - 1) : -1,
+        userSelectedIndex: typeof selectedNumber === "number" ? Math.max(0, selectedNumber - 1) : -1,
+        explanation: detail?.explanation || "",
     };
 }
 
@@ -50,8 +45,28 @@ const ReviewNote = () => {
     const [selectedDifficulty, setSelectedDifficulty] = useState("all");
     const [showExplanation, setShowExplanation] = useState({});
     const [allWrongProblems, setAllWrongProblems] = useState([]);
+    const [subjects, setSubjects] = useState(FALLBACK_SUBJECTS);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
+
+    useEffect(() => {
+        let mounted = true;
+
+        const loadSubjects = async () => {
+            try {
+                const data = await listSubjects();
+                if (!mounted) return;
+                setSubjects(Array.isArray(data) && data.length > 0 ? data.map(enrichSubject) : FALLBACK_SUBJECTS);
+            } catch {
+                if (mounted) setSubjects(FALLBACK_SUBJECTS);
+            }
+        };
+
+        loadSubjects();
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     useEffect(() => {
         const loadWrongProblems = async () => {
@@ -59,7 +74,10 @@ const ReviewNote = () => {
             setLoadError("");
 
             try {
-                const wrongList = await getWrongNotes();
+                const wrongList = await getWrongNotes({
+                    subject: selectedSubject,
+                    difficulty: selectedDifficulty,
+                });
                 const summaries = Array.isArray(wrongList?.problems) ? wrongList.problems : [];
 
                 const details = await Promise.allSettled(
@@ -68,14 +86,14 @@ const ReviewNote = () => {
 
                 const merged = summaries.map((summary, index) => {
                     const detailResult = details[index];
-                    const detail = detailResult?.status === 'fulfilled' ? detailResult.value : null;
+                    const detail = detailResult?.status === "fulfilled" ? detailResult.value : null;
                     return normalizeApiWrongItem(summary, detail);
                 });
 
                 setAllWrongProblems(merged);
             } catch (e) {
-                console.error('failed to load wrong notes from api', e);
-                setLoadError(e.message || '오답노트를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
+                console.error("failed to load wrong notes from api", e);
+                setLoadError(e.message || "오답노트를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
                 setAllWrongProblems([]);
             } finally {
                 setLoading(false);
@@ -83,18 +101,18 @@ const ReviewNote = () => {
         };
 
         loadWrongProblems();
-    }, []);
+    }, [selectedSubject, selectedDifficulty]);
 
     const filteredProblems = useMemo(() => {
         return allWrongProblems.filter(
-            p =>
+            (p) =>
                 (selectedSubject === "all" || p.subjectKey === selectedSubject) &&
                 (selectedDifficulty === "all" || p.difficultyKey === selectedDifficulty)
         );
     }, [allWrongProblems, selectedSubject, selectedDifficulty]);
 
-    const toggleExplanation = id => {
-        setShowExplanation(prev => ({ ...prev, [id]: !prev[id] }));
+    const toggleExplanation = (id) => {
+        setShowExplanation((prev) => ({ ...prev, [id]: !prev[id] }));
     };
 
     return (
@@ -103,6 +121,7 @@ const ReviewNote = () => {
                 selectedSubject={selectedSubject}
                 setSelectedSubject={setSelectedSubject}
                 totalCount={allWrongProblems.length}
+                subjects={subjects}
             />
 
             <DifficultyFilter
@@ -116,7 +135,7 @@ const ReviewNote = () => {
                 ) : loadError ? (
                     <div className="no-wrong-note">{loadError}</div>
                 ) : filteredProblems.length === 0 ? (
-                    <div className="no-wrong-note">해당 조건의 오답이 없습니다 🎉</div>
+                    <div className="no-wrong-note">해당 조건의 오답이 없습니다.</div>
                 ) : (
                     filteredProblems.map((p, index) => (
                         <ProblemItem

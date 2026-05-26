@@ -1,14 +1,7 @@
 import React from "react";
-
-const DIFFICULTY_MAP = {
-    easy: "초급",
-    medium: "중급",
-    hard: "고급",
-};
+import { DIFFICULTY_OPTIONS } from "../../../utils/mappings";
 
 const DifficultyFilter = ({ selectedDifficulty, setSelectedDifficulty }) => {
-    const diffs = Object.keys(DIFFICULTY_MAP);
-
     return (
         <div className="difficulty-tabs">
             <button
@@ -18,13 +11,13 @@ const DifficultyFilter = ({ selectedDifficulty, setSelectedDifficulty }) => {
                 전체 난이도
             </button>
 
-            {diffs.map(key => (
+            {DIFFICULTY_OPTIONS.map(({ key, label }) => (
                 <button
                     key={key}
                     className={selectedDifficulty === key ? "active" : ""}
                     onClick={() => setSelectedDifficulty(key)}
                 >
-                    {DIFFICULTY_MAP[key]}
+                    {label}
                 </button>
             ))}
         </div>

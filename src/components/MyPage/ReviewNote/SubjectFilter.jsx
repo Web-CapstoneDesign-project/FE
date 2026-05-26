@@ -1,14 +1,7 @@
 import React from "react";
+import { subjectLabel } from "../../../utils/mappings";
 
-const SUBJECT_MAP = {
-    os: "운영체제",
-    ds: "자료구조",
-    db: "데이터베이스",
-};
-
-const SubjectFilter = ({ selectedSubject, setSelectedSubject, totalCount }) => {
-    const subjects = Object.keys(SUBJECT_MAP);
-
+const SubjectFilter = ({ selectedSubject, setSelectedSubject, totalCount, subjects = [] }) => {
     return (
         <div className="subject-tabs">
             <button
@@ -18,15 +11,18 @@ const SubjectFilter = ({ selectedSubject, setSelectedSubject, totalCount }) => {
                 전체 과목 ({totalCount})
             </button>
 
-            {subjects.map(key => (
-                <button
-                    key={key}
-                    className={selectedSubject === key ? "active" : ""}
-                    onClick={() => setSelectedSubject(key)}
-                >
-                    {SUBJECT_MAP[key]}
-                </button>
-            ))}
+            {subjects.map((subject) => {
+                const key = subject.ui || subject.code;
+                return (
+                    <button
+                        key={key}
+                        className={selectedSubject === key ? "active" : ""}
+                        onClick={() => setSelectedSubject(key)}
+                    >
+                        {subject.name || subjectLabel(subject.code || key)}
+                    </button>
+                );
+            })}
         </div>
     );
 };
